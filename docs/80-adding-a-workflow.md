@@ -162,7 +162,7 @@ workflows:
   # ...
   my-new-workflow:
     file: my-new-workflow.json
-    max_wait_seconds: 300
+    max_wait_seconds: 1800
 ```
 
 ### 5. Update capabilities if you advertise new modes/variants/resolutions

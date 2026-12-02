@@ -142,7 +142,7 @@ class WorkflowManager:
 
     @property
     def max_wait_seconds(self) -> int:
-        return int(self._config.get("max_wait_seconds", 300))
+        return int(self._config.get("max_wait_seconds", 1800))
 
     def get_max_wait_seconds(self, workflow_name: str | None) -> int:
         """Per-workflow max-wait override, falling back to the global default."""
