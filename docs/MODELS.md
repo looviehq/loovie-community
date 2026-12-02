@@ -204,7 +204,7 @@ The downloader skips files that are already present, so it is safe to re-run aft
   recommended; Pika's own reference run used ~66–69 GB on an H100 for a 5 s
   480p clip, and 9 references add several GB.
 - **ComfyUI:** shipped `pika-flex-{t2v,i2v,fl2v,ref2v}-{official,turbo}.json`
-  and `pika-flex-hd-{t2v,i2v,fl2v}-hd.json`. The official adapters come from
+  and `pika-flex-{t2v,i2v,fl2v}-hd.json`. The official adapters come from
   `Comfy-Org/MiniMax-H3`; the turbo/HD adapters come from
   `Pika-Labs/Pika-H3-Flex-Turbo-LoRA`.
 

@@ -54,7 +54,6 @@ models:
     video:
       - ltx-2.5
       - pika-flex
-      - pika-flex-hd
       - hyperflow-h3-flash
     music:
       - yue2
@@ -225,19 +224,19 @@ workflows:
     description: "Pika H3 Flex, 4-step turbo first+last frame to video."
     max_wait_seconds: 840
 
-  pika-flex-hd-t2v-hd:
-    file: "workflows/pika-flex-hd-t2v-hd.json"
-    description: "Pika H3 Flex HD, 8-step text-to-video."
+  pika-flex-t2v-hd:
+    file: "workflows/pika-flex-t2v-hd.json"
+    description: "Pika H3 Flex HD variant, 8-step text-to-video."
     max_wait_seconds: 840
 
-  pika-flex-hd-i2v-hd:
-    file: "workflows/pika-flex-hd-i2v-hd.json"
-    description: "Pika H3 Flex HD, 8-step image-to-video."
+  pika-flex-i2v-hd:
+    file: "workflows/pika-flex-i2v-hd.json"
+    description: "Pika H3 Flex HD variant, 8-step image-to-video."
     max_wait_seconds: 840
 
-  pika-flex-hd-fl2v-hd:
-    file: "workflows/pika-flex-hd-fl2v-hd.json"
-    description: "Pika H3 Flex HD, 8-step first+last frame to video."
+  pika-flex-fl2v-hd:
+    file: "workflows/pika-flex-fl2v-hd.json"
+    description: "Pika H3 Flex HD variant, 8-step first+last frame to video."
     max_wait_seconds: 840
 
   hyperflow-h3-flash-t2v-fast:
