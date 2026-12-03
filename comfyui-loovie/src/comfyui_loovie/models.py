@@ -325,53 +325,67 @@ def _ltx25() -> ModelSpec:
     )
 
 
-def _pika(model_id: str, label: str, description: str, *, hd: bool = False) -> ModelSpec:
+def _pika() -> ModelSpec:
+    """MiniMax H3 with Pika's recipes as model-scoped variants.
+
+    The 8-step HD recipe is FL2VA-only and takes no references, so it narrows
+    those capabilities on the variant instead of being a separate model.
+    """
+
+    model_id = "pika-flex"
     variants = (
-        (VariantSpec("hd", "HD", "8-step HD recipe; first/last frame only."),)
-        if hd
-        else (
-            VariantSpec(
-                "official",
-                "Official",
-                "Pika's 6-step recipe; best quality, references supported.",
-                default=True,
-            ),
-            VariantSpec(
-                "turbo",
-                "Turbo",
-                "4-step distill; faster, draft-grade on references.",
-                draft=True,
-            ),
-        )
+        VariantSpec(
+            "official",
+            "Official",
+            "Pika's 6-step recipe; best quality, references supported.",
+            default=True,
+        ),
+        VariantSpec(
+            "turbo",
+            "Turbo",
+            "4-step distill; faster, draft-grade on references.",
+            draft=True,
+        ),
+        VariantSpec(
+            "hd",
+            "HD",
+            "8-step HD recipe; first/last frame only.",
+            capabilities=("t2v", "i2v", "fl2v"),
+            max_reference_images=0,
+            max_reference_audios=0,
+            max_reference_videos=0,
+        ),
     )
-    modes = ("t2v", "i2v", "fl2v") if hd else ("t2v", "i2v", "fl2v", "ref2v")
+    modes = ("t2v", "i2v", "fl2v", "ref2v")
     workflows: dict[tuple[str, str], str] = {}
     for variant in variants:
         suffix = variant.workflow_suffix or variant.id
         for mode in modes:
+            if variant.capabilities is not None and mode not in variant.capabilities:
+                continue
             workflows[(mode, variant.id)] = f"{model_id}-{mode}-{suffix}"
     return ModelSpec(
         id=model_id,
         modality="video",
-        label=label,
-        description=description,
+        label="Pika H3 Flex",
+        description="MiniMax H3 with Pika's 6-step adapters, native audio and reference-to-video.",
         capabilities=modes,
         variants=variants,
         workflows=workflows,
         resolutions=("384p", "480p", "540p", "768p"),
         aspect_ratios=("auto", "16:9", "9:16", "1:1", "4:3", "3:4"),
         durations=tuple(range(5, 16)),
-        max_reference_images=0 if hd else 9,
-        references_exclude_frames=not hd,
+        max_reference_images=9,
+        references_exclude_frames=True,
         # H3 ref2va takes up to three standalone reference audio clips (2-15 s
         # each, 15 s combined) and both ref2v graphs consume them: the
         # `LoovieAudioInput` node feeds `LoovieH3ReferenceToVideo`'s
-        # `ref_audios`. HD has no ref2v mode, so it advertises none.
-        max_reference_audios=0 if hd else 3,
+        # `ref_audios`. The HD variant narrows this to zero.
+        max_reference_audios=3,
         # Reference clips (up to 3, 2-15 s each, decoded to 24 fps frames):
         # `LoovieReferenceVideoInput` feeds `LoovieH3ReferenceToVideo`'s
-        # `ref_videos`. HD has no ref2v mode, so it advertises none.
-        max_reference_videos=0 if hd else 3,
+        # `ref_videos`. The HD variant narrows this to zero.
+        max_reference_videos=3,
         audio=AUDIO_ALWAYS,
         frame_step=17,
         frame_offset=5,
@@ -386,7 +400,7 @@ def _pika(model_id: str, label: str, description: str, *, hd: bool = False) -> M
         recommended_vram_gb=32,
         residency_group="h3-fl2va",
         residency_by_mode={"ref2v": "h3-ref2va"},
-        legacy_variants={"fast": "hd" if hd else "turbo", "pro": "hd" if hd else "official"},
+        legacy_variants={"fast": "turbo", "pro": "official"},
         min_comfyui="0.43.0",
     )
 
@@ -653,17 +667,7 @@ CATALOG: tuple[ModelSpec, ...] = (
     # ── video ──────────────────────────────────────────────────────────────
     _ltx("ltx-2.3", "ltx23", "2.3"),
     _ltx25(),
-    _pika(
-        "pika-flex",
-        "Pika H3 Flex",
-        "MiniMax H3 with Pika's 6-step adapters, native audio and reference-to-video.",
-    ),
-    _pika(
-        "pika-flex-hd",
-        "Pika H3 Flex HD",
-        "Pika H3 Flex 8-step HD recipe; first/last frame only.",
-        hd=True,
-    ),
+    _pika(),
     _hyperflow_flash(),
 )
 

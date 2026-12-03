@@ -39,7 +39,7 @@ HYPERFLOW_WORKFLOWS = [
 ALL_VIDEO_WORKFLOWS = [
     *HYPERFLOW_WORKFLOWS,
     *H3_WORKFLOWS,
-    "pika-flex-hd-t2v-hd",
+    "pika-flex-t2v-hd",
     "ltx23-t2v-fast",
     "ltx25-t2v-fast",
 ]
@@ -54,7 +54,7 @@ def test_h3_models_declare_the_h3_prompt_vocabulary() -> None:
     """
 
     models = available_models({}, ALL_VIDEO_WORKFLOWS)
-    for model_id in ("hyperflow-h3-flash", "pika-flex", "pika-flex-hd"):
+    for model_id in ("hyperflow-h3-flash", "pika-flex"):
         spec = next(m for m in models if m.id == model_id)
         assert spec.reference_dialect == "minimax-h3", model_id
         assert spec.dialogue_syntax == "h3", model_id
@@ -171,6 +171,32 @@ def test_legacy_variant_aliases_map_to_model_variants() -> None:
     assert find_variant(pika, "fast").id == "turbo"
     assert find_variant(pika, "pro").id == "official"
     assert find_variant(pika, None).id == "official"
+
+
+def test_pika_hd_is_a_variant_that_narrows_the_model() -> None:
+    """HD is one entry under Pika, not a second model in the picker."""
+
+    models = available_models(
+        {},
+        [
+            *H3_WORKFLOWS,
+            "pika-flex-t2v-hd",
+            "pika-flex-i2v-hd",
+            "pika-flex-fl2v-hd",
+        ],
+    )
+    video_models = [m.id for m in models if m.modality == "video"]
+    assert video_models == ["pika-flex"]
+
+    pika = models[0]
+    assert [v.id for v in pika.variants] == ["official", "turbo", "hd"]
+    hd = find_variant(pika, "hd")
+    assert hd.capabilities == ("t2v", "i2v", "fl2v")
+    assert hd.max_reference_images == 0
+    assert hd.max_reference_audios == 0
+    assert hd.max_reference_videos == 0
+    assert pika.workflows[("t2v", "hd")] == "pika-flex-t2v-hd"
+    assert ("ref2v", "hd") not in pika.workflows
 
 
 def test_resolve_workflow_by_model_and_variant() -> None:

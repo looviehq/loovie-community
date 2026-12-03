@@ -59,15 +59,15 @@ PIKA_WORKFLOWS = [
     "pika-flex-i2v-turbo",
     "pika-flex-fl2v-turbo",
     "pika-flex-ref2v-turbo",
-    "pika-flex-hd-t2v-hd",
-    "pika-flex-hd-i2v-hd",
-    "pika-flex-hd-fl2v-hd",
+    "pika-flex-t2v-hd",
+    "pika-flex-i2v-hd",
+    "pika-flex-fl2v-hd",
 ]
 
 PIKA_CONFIG = {
     "models": {
         "enabled": {
-            "video": ["pika-flex", "pika-flex-hd"],
+            "video": ["pika-flex"],
             "image": [],
             "music": [],
             "sfx": [],
@@ -202,16 +202,18 @@ def test_only_yue2_yields_music_model_and_legacy_section() -> None:
 def test_pika_h3_flex_workflows_advertise_all_shipped_modes() -> None:
     manifest = build_capabilities_manifest(PIKA_WORKFLOWS, version="test", config=PIKA_CONFIG)
     assert "ss_videos" not in manifest  # 384p/480p/540p/768p is not v1-safe
-    flex, hd = manifest["models"]["ss_videos"]
+    (flex,) = manifest["models"]["ss_videos"]
     assert flex["id"] == "pika-flex"
     assert set(flex["capabilities"]) == {"t2v", "i2v", "fl2v", "ref2v"}
-    assert {v["id"] for v in flex["variants"]} == {"official", "turbo"}
+    assert [v["id"] for v in flex["variants"]] == ["official", "turbo", "hd"]
     assert flex["maxReferenceImages"] == 9
     assert flex["referencesExcludeFrames"] is True
     assert flex["audio"] == "always"
-    assert hd["id"] == "pika-flex-hd"
+    hd = next(v for v in flex["variants"] if v["id"] == "hd")
     assert set(hd["capabilities"]) == {"t2v", "i2v", "fl2v"}
-    assert {v["id"] for v in hd["variants"]} == {"hd"}
+    assert hd["maxReferenceImages"] == 0
+    assert hd["maxReferenceAudios"] == 0
+    assert hd["maxReferenceVideos"] == 0
 
 
 def test_stable_audio_3_yields_sfx_model_and_no_v1_view() -> None:
@@ -358,7 +360,6 @@ def test_repo_config_advertises_the_shipped_models() -> None:
     assert [m["id"] for m in manifest["models"]["ss_videos"]] == [
         "ltx-2.5",
         "pika-flex",
-        "pika-flex-hd",
         "hyperflow-h3-flash",
     ]
     assert [m["id"] for m in manifest["models"]["music"]] == ["yue2"]
