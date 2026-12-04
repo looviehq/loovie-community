@@ -15,6 +15,7 @@ from comfyui_loovie.helpers.aspect_ratio import (
     SUPPORTED_IMAGE_RATIOS,
     TARGET_VIDEO_DIMENSIONS,
     VIDEO_GEN_DIMENSIONS,
+    closest_image_ratio,
     image_dimensions,
     target_video_dimensions,
     video_dimensions,
@@ -40,6 +41,33 @@ def test_unknown_image_ratio_falls_back_to_square_default() -> None:
 
 def test_supported_image_ratios_match_the_dimension_table() -> None:
     assert set(SUPPORTED_IMAGE_RATIOS) == set(IMAGE_DIMENSIONS.keys())
+
+
+@pytest.mark.parametrize(
+    ("width", "height", "expected"),
+    [
+        (1024, 1024, "1:1"),
+        (1920, 1080, "16:9"),
+        (1080, 1920, "9:16"),
+        (1600, 1200, "4:3"),
+        (1200, 1600, "3:4"),
+        (1200, 800, "3:2"),
+        (800, 1200, "2:3"),
+        # 4:5 is closer to 3:4 than to 1:1.
+        (1000, 1250, "3:4"),
+    ],
+)
+def test_auto_aspect_ratio_picks_the_closest_table_ratio(
+    width: int, height: int, expected: str
+) -> None:
+    assert closest_image_ratio(width, height) == expected
+
+
+@pytest.mark.parametrize(("width", "height"), [(0, 100), (100, 0), (-4, 8)])
+def test_auto_aspect_ratio_falls_back_to_square_for_invalid_dimensions(
+    width: int, height: int
+) -> None:
+    assert closest_image_ratio(width, height) == "1:1"
 
 
 # ---------------------------------------------------------------------

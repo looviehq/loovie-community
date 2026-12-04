@@ -23,7 +23,11 @@ class LoovieSettings:
     def INPUT_TYPES(cls) -> dict[str, object]:
         return {
             "required": {
-                "aspect_ratio": (SUPPORTED_IMAGE_RATIOS, {"default": "1:1"}),
+                # `auto` keeps the fixed table's square fallback when a caller
+                # submits a graph directly. The route resolves it to the source
+                # image's closest table ratio before injection, so normal
+                # requests never reach this branch.
+                "aspect_ratio": (["auto", *SUPPORTED_IMAGE_RATIOS], {"default": "1:1"}),
                 "seed": ("INT", {"default": -1, "min": -1, "max": 2**53}),
             },
             "optional": {
