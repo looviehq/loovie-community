@@ -173,7 +173,7 @@ def test_legacy_variant_aliases_map_to_model_variants() -> None:
     assert find_variant(pika, None).id == "official"
 
 
-def test_pika_hd_is_a_variant_that_narrows_the_model() -> None:
+def test_pika_hd_is_a_variant_with_the_full_recipe_set() -> None:
     """HD is one entry under Pika, not a second model in the picker."""
 
     models = available_models(
@@ -183,6 +183,7 @@ def test_pika_hd_is_a_variant_that_narrows_the_model() -> None:
             "pika-flex-t2v-hd",
             "pika-flex-i2v-hd",
             "pika-flex-fl2v-hd",
+            "pika-flex-ref2v-hd",
         ],
     )
     video_models = [m.id for m in models if m.modality == "video"]
@@ -191,12 +192,9 @@ def test_pika_hd_is_a_variant_that_narrows_the_model() -> None:
     pika = models[0]
     assert [v.id for v in pika.variants] == ["official", "turbo", "hd"]
     hd = find_variant(pika, "hd")
-    assert hd.capabilities == ("t2v", "i2v", "fl2v")
-    assert hd.max_reference_images == 0
-    assert hd.max_reference_audios == 0
-    assert hd.max_reference_videos == 0
+    assert hd.capabilities is None
     assert pika.workflows[("t2v", "hd")] == "pika-flex-t2v-hd"
-    assert ("ref2v", "hd") not in pika.workflows
+    assert pika.workflows[("ref2v", "hd")] == "pika-flex-ref2v-hd"
 
 
 def test_resolve_workflow_by_model_and_variant() -> None:

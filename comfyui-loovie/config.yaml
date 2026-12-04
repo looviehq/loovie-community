@@ -239,6 +239,11 @@ workflows:
     description: "Pika H3 Flex HD variant, 8-step first+last frame to video."
     max_wait_seconds: 1800
 
+  pika-flex-ref2v-hd:
+    file: "workflows/pika-flex-ref2v-hd.json"
+    description: "Pika H3 Flex HD variant, 8-step reference-to-video."
+    max_wait_seconds: 1800
+
   hyperflow-h3-flash-t2v-fast:
     file: "workflows/hyperflow-h3-flash-t2v-fast.json"
     description: "HyperFlow H3 Flash, 4-step text-to-video (fast, draft quality)."

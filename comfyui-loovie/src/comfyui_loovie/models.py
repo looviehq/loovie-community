@@ -349,11 +349,7 @@ def _pika() -> ModelSpec:
         VariantSpec(
             "hd",
             "HD",
-            "8-step HD recipe; first/last frame only.",
-            capabilities=("t2v", "i2v", "fl2v"),
-            max_reference_images=0,
-            max_reference_audios=0,
-            max_reference_videos=0,
+            "8-step HD recipe, including reference-to-video.",
         ),
     )
     modes = ("t2v", "i2v", "fl2v", "ref2v")
