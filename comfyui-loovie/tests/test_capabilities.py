@@ -62,6 +62,7 @@ PIKA_WORKFLOWS = [
     "pika-flex-t2v-hd",
     "pika-flex-i2v-hd",
     "pika-flex-fl2v-hd",
+    "pika-flex-ref2v-hd",
 ]
 
 PIKA_CONFIG = {
@@ -210,10 +211,11 @@ def test_pika_h3_flex_workflows_advertise_all_shipped_modes() -> None:
     assert flex["referencesExcludeFrames"] is True
     assert flex["audio"] == "always"
     hd = next(v for v in flex["variants"] if v["id"] == "hd")
-    assert set(hd["capabilities"]) == {"t2v", "i2v", "fl2v"}
-    assert hd["maxReferenceImages"] == 0
-    assert hd["maxReferenceAudios"] == 0
-    assert hd["maxReferenceVideos"] == 0
+    # HD inherits the model's ref2v modes and reference budgets.
+    assert "capabilities" not in hd
+    assert "maxReferenceImages" not in hd
+    assert "maxReferenceAudios" not in hd
+    assert "maxReferenceVideos" not in hd
 
 
 def test_stable_audio_3_yields_sfx_model_and_no_v1_view() -> None:
