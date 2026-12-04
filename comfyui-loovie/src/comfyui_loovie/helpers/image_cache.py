@@ -120,3 +120,20 @@ def cache_image(url: str) -> str:
 def cache_images(urls: list[str]) -> list[str]:
     """Cache a list of URLs and return the corresponding relative paths."""
     return [cache_image(u) for u in urls]
+
+
+def image_size(url: str) -> tuple[int, int]:
+    """Return the pixel dimensions of a (cached) image URL.
+
+    Used to resolve `aspect_ratio: "auto"` before the workflow is submitted.
+    Reading only the header keeps this cheap: `Image.open` is lazy, so the
+    pixels are never decoded. The route calls this off the event loop because
+    a first-time download is blocking.
+    """
+
+    from PIL import Image
+
+    relative = cache_image(url)
+    with Image.open(_get_input_dir() / relative) as image:
+        width, height = image.size
+    return int(width), int(height)

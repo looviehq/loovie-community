@@ -28,6 +28,7 @@ from comfyui_loovie.models import (
 )
 from comfyui_loovie.nodes.loovie_image_input import LoovieImageInput
 from comfyui_loovie.nodes.loovie_settings import LoovieSettings
+from comfyui_loovie.server import routes
 from comfyui_loovie.server.routes import _inject_inputs
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -110,6 +111,48 @@ def test_loovie_settings_processes_each_resolution() -> None:
     assert node.process("1:1", 1, "2K") == (2048, 2048, 1)
     assert node.process("16:9", 1, "1K") == (1376, 768, 1)
     assert node.process("1:1", 1) == (768, 768, 1)
+
+
+# ---------------------------------------------------------------------
+# `aspect_ratio: "auto"` resolution.
+# ---------------------------------------------------------------------
+
+
+async def test_auto_aspect_ratio_uses_the_source_image(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(routes, "image_size", lambda _url: (1200, 800))
+    body: dict[str, Any] = {
+        "aspect_ratio": "auto",
+        "image_urls": ["https://example.com/source.png"],
+    }
+    await routes._resolve_auto_image_aspect_ratio(body)
+    assert body["aspect_ratio"] == "3:2"
+
+
+async def test_auto_aspect_ratio_without_a_source_falls_back_to_square() -> None:
+    body: dict[str, Any] = {"aspect_ratio": "auto", "prompt": "a fox"}
+    await routes._resolve_auto_image_aspect_ratio(body)
+    assert body["aspect_ratio"] == "1:1"
+
+
+async def test_auto_aspect_ratio_survives_an_unreadable_source(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def _fail(_url: str) -> tuple[int, int]:
+        raise ValueError("download failed")
+
+    monkeypatch.setattr(routes, "image_size", _fail)
+    body: dict[str, Any] = {
+        "aspect_ratio": "auto",
+        "image_urls": ["https://example.com/source.png"],
+    }
+    await routes._resolve_auto_image_aspect_ratio(body)
+    assert body["aspect_ratio"] == "1:1"
+
+
+async def test_concrete_aspect_ratio_is_left_alone() -> None:
+    body: dict[str, Any] = {"aspect_ratio": "16:9"}
+    await routes._resolve_auto_image_aspect_ratio(body)
+    assert body["aspect_ratio"] == "16:9"
 
 
 # ---------------------------------------------------------------------
@@ -246,3 +289,11 @@ def test_resolution_stays_an_optional_input() -> None:
     assert "resolution" in inputs["optional"]
     assert "resolution" not in inputs["required"]
     assert "auto" in inputs["optional"]["resolution"][0]
+
+
+def test_settings_node_accepts_auto_aspect_ratio() -> None:
+    """ComfyUI must not reject a graph that carries the contract's `auto` value."""
+
+    inputs = LoovieSettings.INPUT_TYPES()
+    assert "auto" in inputs["required"]["aspect_ratio"][0]
+    assert LoovieSettings().process("auto", 1) == LoovieSettings().process("1:1", 1)

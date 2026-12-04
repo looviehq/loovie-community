@@ -10,6 +10,7 @@ target so the band artefacts LTX 2.3 leaves in the padded rows can be trimmed.
 
 from __future__ import annotations
 
+import math
 from typing import Final
 
 IMAGE_DIMENSIONS: Final[dict[str, tuple[int, int]]] = {
@@ -48,6 +49,25 @@ def _ratio_pair(aspect_ratio: str) -> tuple[int, int] | None:
     if width <= 0 or height <= 0:
         return None
     return width, height
+
+
+def closest_image_ratio(width: int, height: int) -> str:
+    """Return the table ratio closest to a source image's pixel dimensions.
+
+    `aspect_ratio: "auto"` means "keep the source image's shape". The workflow
+    canvas can only use the ratios in `IMAGE_DIMENSIONS`, so pick the closest
+    one by comparing the ratios in log space (which treats 2:1 and 1:2 as
+    equally distant). Invalid or empty dimensions fall back to 1:1.
+    """
+    if width <= 0 or height <= 0:
+        return "1:1"
+    target = width / height
+    return min(
+        IMAGE_DIMENSIONS,
+        key=lambda ratio: abs(
+            math.log((IMAGE_DIMENSIONS[ratio][0] / IMAGE_DIMENSIONS[ratio][1]) / target)
+        ),
+    )
 
 
 def image_dimensions(aspect_ratio: str, resolution: str = "auto") -> tuple[int, int]:

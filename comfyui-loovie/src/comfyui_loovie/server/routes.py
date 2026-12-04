@@ -16,6 +16,7 @@ Auth model (fail-closed):
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 import logging
@@ -30,7 +31,12 @@ from aiohttp.multipart import BodyPartReader
 from server import PromptServer
 
 from ..capabilities import build_capabilities_manifest
-from ..helpers.aspect_ratio import target_video_dimensions, video_dimensions
+from ..helpers.aspect_ratio import (
+    closest_image_ratio,
+    target_video_dimensions,
+    video_dimensions,
+)
+from ..helpers.image_cache import image_size
 from ..helpers.model_files import describe_missing_files, missing_model_files
 from ..models import (
     available_models,
@@ -718,6 +724,52 @@ def _reset_resident_groups() -> None:
         _resident_groups.clear()
 
 
+async def _resolve_auto_image_aspect_ratio(body: dict[str, Any]) -> None:
+    """Turn `aspect_ratio: "auto"` into a concrete table ratio.
+
+    The app uses `auto` for a remix (keep the source image's shape) and the
+    image model catalogue advertises it, but the workflow canvas only knows the
+    ratios in `IMAGE_DIMENSIONS`. Read the first source image's dimensions and
+    pick the closest table ratio before injection; without a source (t2i) or if
+    the image cannot be read, fall back to 1:1 rather than letting ComfyUI
+    reject the whole graph at validation time.
+    """
+
+    if str(body.get("aspect_ratio", "") or "").strip().lower() != "auto":
+        return
+
+    source_url = ""
+    for key in ("image_urls", "reference_image_urls"):
+        urls = body.get(key) or []
+        if isinstance(urls, list):
+            source_url = next(
+                (str(url).strip() for url in urls if str(url).strip()),
+                "",
+            )
+        if source_url:
+            break
+    if not source_url:
+        source_url = str(body.get("start_frame_url", "") or "").strip()
+
+    ratio = "1:1"
+    if source_url:
+        try:
+            width, height = await asyncio.to_thread(image_size, source_url)
+            ratio = closest_image_ratio(width, height)
+            logger.info(
+                "aspect_ratio=auto resolved to %s from source %sx%s",
+                ratio,
+                width,
+                height,
+            )
+        except Exception as exc:
+            logger.warning(
+                "aspect_ratio=auto could not read the source image (%s); using 1:1",
+                exc,
+            )
+    body["aspect_ratio"] = ratio
+
+
 async def _setup_and_submit(
     request: web.Request,
     body: dict[str, Any],
@@ -854,6 +906,14 @@ async def _setup_and_submit(
             body["_loovie_max_source_video_seconds"] = spec.max_source_video_seconds
 
         _ensure_resident_group(residency_group(spec, mode), spec)
+
+    # `auto` is a client-facing shape (keep the source), not a concrete canvas
+    # value. Resolve it before injection so a remix never reaches ComfyUI with
+    # an enum the workflow cannot render. Runs after model validation because
+    # the chosen table ratio may be one the model does not advertise on its own
+    # (the caller asked for "auto", not that specific ratio).
+    if modality == "image":
+        await _resolve_auto_image_aspect_ratio(body)
 
     store = TaskStore.get_instance()
     task = store.create_task(
