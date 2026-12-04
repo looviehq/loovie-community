@@ -24,7 +24,7 @@ api_token: ""  # source from env LOOVIE_API_TOKEN
 output_base_url: "http://127.0.0.1:8188"
 
 # Global cap on a single generation. Per-workflow overrides below.
-max_wait_seconds: 300
+max_wait_seconds: 1800
 
 # Model catalogue selection.
 #
@@ -102,209 +102,209 @@ workflows:
   minimax-h3-image-t2i:
     file: "workflows/minimax_h3_image_t2i.json"
     description: "MiniMax H3 Image, 6-step text-to-image at 1-16 MP (guidance 1)."
-    max_wait_seconds: 600
+    max_wait_seconds: 1800
 
   minimax-h3-image-i2i:
     file: "workflows/minimax_h3_image_i2i.json"
     description: "MiniMax H3 Image, 6-step reference-driven editing (up to 4 pictures)."
-    max_wait_seconds: 600
+    max_wait_seconds: 1800
 
   ltx23-t2v-fast:
     file: "workflows/ltx23_t2v_fast.json"
     description: "LTX 2.3 text-to-video, single-stage distilled (fast)."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   ltx25-t2v-fast:
     file: "workflows/ltx25_t2v_fast.json"
     description: "LTX 2.5 text-to-video, distilled transformer (fast)."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   ltx25-i2v-fast:
     file: "workflows/ltx25_i2v_fast.json"
     description: "LTX 2.5 image-to-video, distilled transformer (fast)."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   ltx25-fl2v-fast:
     file: "workflows/ltx25_fl2v_fast.json"
     description: "LTX 2.5 first+last frame to video, distilled transformer (fast)."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   ltx25-ref2v-fast:
     file: "workflows/ltx25_ref2v_fast.json"
     description: "LTX 2.5 ingredient references to video, distilled transformer (fast)."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   ltx25-edit-fast:
     file: "workflows/ltx25_edit_fast.json"
     description: "LTX 2.5 full-clip video edit/restyle from a source clip (fast)."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   ltx25-retake-fast:
     file: "workflows/ltx25_retake_fast.json"
     description: "LTX 2.5 retake: regenerate a time window of a source clip (fast)."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   ltx25-extend-fast:
     file: "workflows/ltx25_extend_fast.json"
     description: "LTX 2.5 extend: continue a source clip at the start or end (fast)."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   ltx25-motion-fast:
     file: "workflows/ltx25_motion_fast.json"
     description: "LTX 2.5 motion control: follow a reference clip from a start frame (fast)."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   ltx25-upscale-fast:
     file: "workflows/ltx25_upscale_fast.json"
     description: "LTX 2.5 video upscale: 2x latent upscale plus a short refine pass (fast)."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   ltx23-t2v-pro:
     file: "workflows/ltx23_t2v_pro.json"
     description: "LTX 2.3 text-to-video, two-stage with spatial upscaler (pro quality)."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   ltx23-i2v-fast:
     file: "workflows/ltx23_i2v_fast.json"
     description: "LTX 2.3 image-to-video, single-stage distilled (fast)."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   ltx23-i2v-pro:
     file: "workflows/ltx23_i2v_pro.json"
     description: "LTX 2.3 image-to-video, two-stage with spatial upscaler (pro quality)."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   ltx23-fl2v-fast:
     file: "workflows/ltx23_fl2v_fast.json"
     description: "LTX 2.3 first+last frame to video, single-stage distilled (fast)."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   ltx23-fl2v-pro:
     file: "workflows/ltx23_fl2v_pro.json"
     description: "LTX 2.3 first+last frame to video, two-stage with spatial upscaler (pro quality)."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   pika-flex-t2v-official:
     file: "workflows/pika-flex-t2v-official.json"
     description: "Pika H3 Flex, official 6-step text-to-video."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   pika-flex-i2v-official:
     file: "workflows/pika-flex-i2v-official.json"
     description: "Pika H3 Flex, official 6-step image-to-video."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   pika-flex-fl2v-official:
     file: "workflows/pika-flex-fl2v-official.json"
     description: "Pika H3 Flex, official 6-step first+last frame to video."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   pika-flex-ref2v-official:
     file: "workflows/pika-flex-ref2v-official.json"
     description: "Pika H3 Flex, official 6-step reference-to-video."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   pika-flex-ref2v-turbo:
     file: "workflows/pika-flex-ref2v-turbo.json"
     description: "Pika H3 Flex, 4-step turbo reference-to-video."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   pika-flex-t2v-turbo:
     file: "workflows/pika-flex-t2v-turbo.json"
     description: "Pika H3 Flex, 4-step turbo text-to-video."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   pika-flex-i2v-turbo:
     file: "workflows/pika-flex-i2v-turbo.json"
     description: "Pika H3 Flex, 4-step turbo image-to-video."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   pika-flex-fl2v-turbo:
     file: "workflows/pika-flex-fl2v-turbo.json"
     description: "Pika H3 Flex, 4-step turbo first+last frame to video."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   pika-flex-t2v-hd:
     file: "workflows/pika-flex-t2v-hd.json"
     description: "Pika H3 Flex HD variant, 8-step text-to-video."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   pika-flex-i2v-hd:
     file: "workflows/pika-flex-i2v-hd.json"
     description: "Pika H3 Flex HD variant, 8-step image-to-video."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   pika-flex-fl2v-hd:
     file: "workflows/pika-flex-fl2v-hd.json"
     description: "Pika H3 Flex HD variant, 8-step first+last frame to video."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   hyperflow-h3-flash-t2v-fast:
     file: "workflows/hyperflow-h3-flash-t2v-fast.json"
     description: "HyperFlow H3 Flash, 4-step text-to-video (fast, draft quality)."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   hyperflow-h3-flash-t2v-flash:
     file: "workflows/hyperflow-h3-flash-t2v-flash.json"
     description: "HyperFlow H3 Flash, 6-step text-to-video with native audio."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   hyperflow-h3-flash-t2v-hq:
     file: "workflows/hyperflow-h3-flash-t2v-hq.json"
     description: "HyperFlow H3 Flash, 8-step text-to-video (HQ)."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   hyperflow-h3-flash-i2v-fast:
     file: "workflows/hyperflow-h3-flash-i2v-fast.json"
     description: "HyperFlow H3 Flash, 4-step image-to-video (fast, draft quality)."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   hyperflow-h3-flash-i2v-flash:
     file: "workflows/hyperflow-h3-flash-i2v-flash.json"
     description: "HyperFlow H3 Flash, 6-step image-to-video with native audio."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   hyperflow-h3-flash-i2v-hq:
     file: "workflows/hyperflow-h3-flash-i2v-hq.json"
     description: "HyperFlow H3 Flash, 8-step image-to-video (HQ)."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   hyperflow-h3-flash-fl2v-fast:
     file: "workflows/hyperflow-h3-flash-fl2v-fast.json"
     description: "HyperFlow H3 Flash, 4-step first+last frame to video (fast, draft quality)."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   hyperflow-h3-flash-fl2v-flash:
     file: "workflows/hyperflow-h3-flash-fl2v-flash.json"
     description: "HyperFlow H3 Flash, 6-step first+last frame to video with native audio."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   hyperflow-h3-flash-fl2v-hq:
     file: "workflows/hyperflow-h3-flash-fl2v-hq.json"
     description: "HyperFlow H3 Flash, 8-step first+last frame to video (HQ)."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   hyperflow-h3-flash-ref2v-fast:
     file: "workflows/hyperflow-h3-flash-ref2v-fast.json"
     description: "HyperFlow H3 Flash, 4-step reference-to-video (fast, draft quality)."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   hyperflow-h3-flash-ref2v-flash:
     file: "workflows/hyperflow-h3-flash-ref2v-flash.json"
     description: "HyperFlow H3 Flash, 6-step reference-to-video with native audio."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   hyperflow-h3-flash-ref2v-hq:
     file: "workflows/hyperflow-h3-flash-ref2v-hq.json"
     description: "HyperFlow H3 Flash, 8-step reference-to-video (HQ)."
-    max_wait_seconds: 840
+    max_wait_seconds: 1800
 
   yue2-t2m-fast:
     file: "workflows/yue2_t2m_fast.json"
     description: "YuE2 text-to-music, full song with vocals from a style prompt and lyric sheet."
-    max_wait_seconds: 600
+    max_wait_seconds: 1800
 
   stable-audio-3-t2s-small:
     file: "workflows/stable_audio_3_sfx_small.json"
     description: "Stable Audio 3 Small SFX, 8-step LCM text-to-sound-effect."
-    max_wait_seconds: 180
+    max_wait_seconds: 1800

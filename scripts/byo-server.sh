@@ -87,7 +87,7 @@ pid_on_port() {
     local candidate
     while read -r candidate; do
       if [[ -r "/proc/${candidate}/cmdline" ]] \
-        && tr '\0' '\n' < "/proc/${candidate}/cmdline" | sed -n '2p' | grep -qx 'main.py'; then
+        && tr '\0' '\n' < "/proc/${candidate}/cmdline" | sed -n '2p' | grep -x 'main.py' >/dev/null; then
         pid="$candidate"
         break
       fi
