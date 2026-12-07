@@ -196,7 +196,7 @@ The downloader skips files that are already present, so it is safe to re-run aft
   Local output is 384p / 480p / 540p / 768p (16:9, 9:16, 4:3, 3:4, 1:1),
   5–15 s, 24 fps, `17n + 5` frames, with audio.
 - **Variants:** Pika's official 6-step, a 4-step turbo distill (draft quality),
-  and an 8-step HD recipe (FL2VA only). The reference graphs use
+  and an 8-step HD recipe (FL2VA; also wired to the ref2v graph). The reference graphs use
   `MiniMaxH3ImageToVideo` + `LoraLoaderModelOnly`; `ref2v` uses
   `MiniMaxH3ReferenceToVideo` through the `LoovieH3ReferenceToVideo` adapter
   so the graph carries exactly the references the request supplied (0–9).
@@ -204,7 +204,7 @@ The downloader skips files that are already present, so it is safe to re-run aft
   recommended; Pika's own reference run used ~66–69 GB on an H100 for a 5 s
   480p clip, and 9 references add several GB.
 - **ComfyUI:** shipped `pika-flex-{t2v,i2v,fl2v,ref2v}-{official,turbo}.json`
-  and `pika-flex-{t2v,i2v,fl2v}-hd.json`. The official adapters come from
+  and `pika-flex-{t2v,i2v,fl2v,ref2v}-hd.json`. The official adapters come from
   `Comfy-Org/MiniMax-H3`; the turbo/HD adapters come from
   `Pika-Labs/Pika-H3-Flex-Turbo-LoRA`.
 
