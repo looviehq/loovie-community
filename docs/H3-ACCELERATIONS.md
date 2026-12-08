@@ -97,23 +97,26 @@ The reference server now ships CodecOPSD as a **Pika H3 Flex variant**, not a
 separate model, because it is an acceleration of the same base model and only
 the reference encode changes.
 
-- **Model:** `pika-flex`, variant `codecopsd`, capability `ref2v` only.
-- **Workflow:** `comfyui-loovie/workflows/pika-flex-ref2v-codecopsd.json`.
-  It is the stock 6-step Ref2VA graph with three changes:
-  - `UNETLoader` loads `minimax_h3_ref2va_pruned_int8_convrot.safetensors`;
-  - `CodecOPSDLoRA` sits after the Pika adapter and the scheduler/guider read
-    its output;
-  - `LoovieH3ReferenceToVideoCodecOPSD` replaces
-    `LoovieH3ReferenceToVideo`, delegating to the upstream
-    `CodecOPSDRef2VAEncode` node while keeping Loovie's dynamic reference
-    counts (0-9 pictures, 0-3 videos, 0-3 audio clips).
+- **Model:** `pika-flex`, three ref2v-only variants:
+  - `codecopsd` (standard, the safe default),
+  - `codecopsd-extra` (TAEH3 encode, Sol-H3-VAE decode, Sol-Attn, SageAttention,
+    `lcm` sampler, fast GPU save),
+  - `codecopsd-video` (priority pruning at 90 % for reference videos, draft).
+- **Workflows:** `pika-flex-ref2v-codecopsd{,-extra,-video}.json`.
+  All three swap in the INT8 convrot Ref2VA checkpoint and
+  `LoovieH3ReferenceToVideoCodecOPSD` for the reference encode, with the
+  CodecOPSD LoRA after the Pika adapter. Extra adds `BlockSparseAttention`
+  (`sol-attn`), `sage_attention: true`, TAEH3 as the encode VAE, Sol-H3-VAE as
+  the decode VAE and `FastSaveVideoCodecOPSD`. Video changes the encode preset to
+  `priority` / 90 %.
 - **Adapter:** `comfyui-loovie/src/comfyui_loovie/nodes/loovie_h3_reference_codecopsd.py`.
   It resolves the upstream node from ComfyUI's `NODE_CLASS_MAPPINGS` at call
   time, so a server without the pack still loads every other workflow, and this
   one fails with an install hint instead of an import error.
-- **Weights:** `docker/models.manifest` adds the INT8 convrot Ref2VA checkpoint
-  and the CodecOPSD LoRA under `pika-flex`; the shared Qwen3-VL encoder and both
-  VAEs are reused.
+- **Weights:** `docker/models.manifest` adds the INT8 convrot Ref2VA checkpoint,
+  the CodecOPSD LoRA, `taeh3.safetensors` (`vae_approx/`) and
+  `minimax_h3_sol_vae_fp16.safetensors` (`vae/`) under `pika-flex`; the shared
+  Qwen3-VL encoder and both VAEs are reused.
 
 ### Enable it
 
@@ -125,25 +128,28 @@ cp -r CodecOPSD/comfyui "$COMFYUI/custom_nodes/ComfyUI-CodecOPSD"
 cd "$COMFYUI/custom_nodes/ComfyUI-CodecOPSD" && python -m pip install -r requirements.txt
 # restart ComfyUI; the log shows "[CodecOPSD] codec pruning ready"
 
-# 2. Fetch the two extra files (the rest of pika-flex is shared).
+# 2. Fetch the CodecOPSD/pika files (the rest of pika-flex is shared).
 LOOVIE_KIND=videos LOOVIE_MODELS=pika-flex bash docker/download_models.sh
 ```
 
-Then select **Pika H3 Flex -> CodecOPSD** in reference-to-video mode. If the
-node pack is missing the run fails with `CodecOPSD ref2v needs the
+Then pick a **Pika H3 Flex -> CodecOPSD*** variant in reference-to-video mode.
+If the node pack is missing the run fails with `CodecOPSD ref2v needs the
 ComfyUI-CodecOPSD custom-node pack`, which is the intended behaviour.
 
-The workflow is the **standard** CodecOPSD build: H3 video VAE for encode and
-decode, 6 steps. The Extra Acceleration switches (TAEH3 encode, Sol-H3-VAE
-decode, Sol-Attn, SageAttention, NVENC save) are documented upstream but not
-wired here yet; adding them means swapping loaders and turning on
-`sage_attention` on the CodecOPSD LoRA node.
+- `codecopsd` is the **standard** build: H3 video VAE for encode and decode,
+  6 steps.
+- `codecopsd-extra` is the Extra Acceleration build: TAEH3 encode,
+  Sol-H3-VAE decode, Sol-Attn, SageAttention, `lcm` sampler and the fast GPU
+  save. Sol-Attn/SageAttention fall back to dense attention if their kernels are
+  absent; install `sageattention` for the full gain.
+- `codecopsd-video` uses priority pruning at 90 % for reference videos (the
+  website's headline setting), for drafting.
 
 ### Requirements and caveats
 
 - **ComfyUI:** the standard build runs on v0.37.0+; Extra Acceleration needs
   v0.44.0+, Extreme (pi-H3 via ComfyUI-piFlow) v0.45.0+. This repo's pin is
-  v0.45.0.
+  `v0.46.4`.
 - **GPU:** NVIDIA RTX 30/40/50 and RTX PRO, 12 GB or more. CodecOPSD lowers
   activation memory as well as time, so the same card can often take one more
   reference.

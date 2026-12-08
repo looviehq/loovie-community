@@ -67,7 +67,7 @@ video	Lightricks/LTX-2.5	vae/ltx-2.5-audio-vae-bf16.safetensors	ltx-2.5-audio-va
 video	Lightricks/LTX-2.5	latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors	ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors	latent_upscale_models	ltx-2.5
 video	Lightricks/LTX-2.3-22b-IC-LoRA-Ingredients	ltx-2.3-22b-ic-lora-ingredients-0.9.safetensors	ltx-2.3-22b-ic-lora-ingredients-0.9.safetensors	loras	ltx-2.5
 
-# --- Video: Pika H3 Flex (~70 GB shared base + adapters) --------------------
+# --- Video: Pika H3 Flex (~74 GB shared base + adapters) --------------------
 video	Comfy-Org/MiniMax-H3	diffusion_models/minimax_h3_fl2va_pruned_fp8_scaled.safetensors	minimax_h3_fl2va_pruned_fp8_scaled.safetensors	diffusion_models	pika-flex
 video	Comfy-Org/MiniMax-H3	diffusion_models/minimax_h3_ref2va_pruned_fp8_scaled.safetensors	minimax_h3_ref2va_pruned_fp8_scaled.safetensors	diffusion_models	pika-flex
 video	Comfy-Org/MiniMax-H3	text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors	qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors	text_encoders	pika-flex
@@ -87,6 +87,9 @@ video	Pika-Labs/Pika-H3-Flex-Turbo-LoRA	pika_h3_flex_turbo_8step_hd_fl2va.safete
 # licence and its territory limits apply.
 video	Comfy-Org/MiniMax-H3	diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors	minimax_h3_ref2va_pruned_int8_convrot.safetensors	diffusion_models	pika-flex
 video	HikariDawn/CodecOPSD-H3-Ref2VA	codecopsd_minimax_h3_ref2va.safetensors	codecopsd_minimax_h3_ref2va.safetensors	loras	pika-flex
+# CodecOPSD Extra: TAEH3 for the reference encode and Sol-H3-VAE for decode.
+video	Kijai/MiniMax-H3-TAE	vae_approx/taeh3.safetensors	taeh3.safetensors	vae_approx	pika-flex
+video	Comfy-Org/MiniMax-H3	vae/minimax_h3_sol_vae_fp16.safetensors	minimax_h3_sol_vae_fp16.safetensors	vae	pika-flex
 
 # --- Video: HyperFlow H3 Flash (~25 GB, shares the H3 text encoder/VAEs) ----
 video	VideoRebirthAI/hyperflow-h3-flash	fl2va_gguf/minimax_h3_fl2va_hyperflow_flash_14b-Q4_K_M.gguf	minimax_h3_fl2va_hyperflow_flash_14b-Q4_K_M.gguf	diffusion_models	hyperflow-h3-flash

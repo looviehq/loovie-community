@@ -218,6 +218,29 @@ def test_pika_codecopsd_is_a_ref2v_only_variant() -> None:
     assert workflow == "pika-flex-ref2v-codecopsd"
 
 
+def test_pika_codecopsd_variants_are_ref2v_only() -> None:
+    models = available_models(
+        {},
+        [
+            *H3_WORKFLOWS,
+            "pika-flex-ref2v-codecopsd",
+            "pika-flex-ref2v-codecopsd-extra",
+            "pika-flex-ref2v-codecopsd-video",
+        ],
+    )
+    pika = next(m for m in models if m.id == "pika-flex")
+    for variant, workflow in (
+        ("codecopsd", "pika-flex-ref2v-codecopsd"),
+        ("codecopsd-extra", "pika-flex-ref2v-codecopsd-extra"),
+        ("codecopsd-video", "pika-flex-ref2v-codecopsd-video"),
+    ):
+        assert find_variant(pika, variant).capabilities == ("ref2v",)
+        assert pika.workflows[("ref2v", variant)] == workflow
+        assert ("t2v", variant) not in pika.workflows
+
+    assert find_variant(pika, "codecopsd-video").draft is True
+
+
 def test_resolve_workflow_by_model_and_variant() -> None:
     models = _models()
     spec, variant, workflow = resolve_workflow(

@@ -358,6 +358,20 @@ def _pika() -> ModelSpec:
             "needs the ComfyUI-CodecOPSD custom node.",
             capabilities=("ref2v",),
         ),
+        VariantSpec(
+            "codecopsd-extra",
+            "CodecOPSD Extra",
+            "CodecOPSD plus TAEH3 encode, Sol-H3-VAE decode, Sol-Attn and "
+            "SageAttention; needs the ComfyUI-CodecOPSD custom node.",
+            capabilities=("ref2v",),
+        ),
+        VariantSpec(
+            "codecopsd-video",
+            "CodecOPSD Video",
+            "Priority pruning at 90% for reference videos; fastest, more drift.",
+            capabilities=("ref2v",),
+            draft=True,
+        ),
     )
     modes = ("t2v", "i2v", "fl2v", "ref2v")
     workflows: dict[tuple[str, str], str] = {}

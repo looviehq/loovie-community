@@ -283,20 +283,32 @@ The downloader skips files that are already present, so it is safe to re-run aft
   `minimax_h3_audio_vae_fp32.safetensors` already pulled by `pika-flex`.
 - **Modes:** reference-to-video only (up to 9 images, 3 videos, 3 audio clips).
   Same 384p / 480p / 540p / 768p, 5-15 s, 24 fps, `17n + 5` frames, with audio.
-- **Recipe:** Pika's 6-step adapter plus CodecOPSD LoRA, codec pruning
-  `default` (adaptive drop), VLM drop on, references sized as CodecOPSD
-  trained (pictures short edge 1024-2048, videos at the output size).
+- **Variants:**
+  - **CodecOPSD** (standard): Pika 6-step adapter plus CodecOPSD LoRA, codec
+    pruning `default` (adaptive drop), VLM drop on, references sized as
+    CodecOPSD trained. Graph `pika-flex-ref2v-codecopsd.json`.
+  - **CodecOPSD Extra:** the standard graph plus **TAEH3** reference encode,
+    **Sol-H3-VAE** decode, **Sol-Attn** block-sparse attention and
+    **SageAttention** (when the `sageattention` package is installed), with an
+    `lcm` sampler on the 6-step CodecOPSD sigmas and the fast GPU save. Graph
+    `pika-flex-ref2v-codecopsd-extra.json`.
+  - **CodecOPSD Video:** the standard graph with **priority pruning at 90 %**
+    for reference videos, the setting behind the website's 8.4-8.9x demos.
+    Fastest, but more drift; meant for drafting. Graph
+    `pika-flex-ref2v-codecopsd-video.json`.
 - **Planning VRAM:** same as `pika-flex`, 24 GB minimum / 32 GB recommended;
   token pruning lowers activation memory, so a reference-heavy request may fit
   where the stock graph would not.
 - **Download:** `LOOVIE_KIND=videos LOOVIE_MODELS=pika-flex bash docker/download_models.sh`.
+  Extra adds `taeh3.safetensors` (23 MB, `vae_approx/`, from `Kijai/MiniMax-H3-TAE`)
+  and `minimax_h3_sol_vae_fp16.safetensors` (~3.6 GB, `vae/`).
 - **ComfyUI:** requires the
   [`ComfyUI-CodecOPSD`](https://github.com/Kiteretsu77/CodecOPSD) custom-node
   pack in `custom_nodes/` (copy `CodecOPSD/comfyui` there and install its
-  `requirements.txt`). The shipped graph is
-  `pika-flex-ref2v-codecopsd.json`, selected as the **CodecOPSD** variant of
-  `pika-flex`. Without the pack, that variant fails with an install hint while
-  every other workflow keeps loading.
+  `requirements.txt`). Without the pack, the CodecOPSD variants fail with an
+  install hint while every other workflow keeps loading. Extra's Sol-Attn and
+  SageAttention fall back to dense attention when the kernel/package is absent;
+  install `sageattention` for the full speed-up.
 
 ### HyperFlow H3 Flash (MiniMax H3 distill)
 

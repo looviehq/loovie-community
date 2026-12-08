@@ -5,7 +5,7 @@ This guide walks through the **ComfyUI reference implementation** ([`comfyui-loo
 ## Prerequisites
 
 - **GPU.** NVIDIA, 24 GB VRAM or more (see [GPU compatibility in `30-runpod.md`](30-runpod.md#gpu-compatibility-tested-at-launch); image works on 4090/5090, video tested only on 5090).
-- **Disk.** Plan on **at least 380 GB free** for the full reference model set (`LOOVIE_KIND=all` is roughly 349 GB), plus headroom for intermediate decoded outputs, swap files, and ComfyUI's own cache. `LOOVIE_KIND=images` is roughly 124 GB, `LOOVIE_KIND=videos` roughly 215 GB, and `LOOVIE_KIND=music` roughly 7 GB. See [`MODELS.md`](MODELS.md) for the per-model breakdown.
+- **Disk.** Plan on **at least 385 GB free** for the full reference model set (`LOOVIE_KIND=all` is roughly 353 GB), plus headroom for intermediate decoded outputs, swap files, and ComfyUI's own cache. `LOOVIE_KIND=images` is roughly 124 GB, `LOOVIE_KIND=videos` roughly 219 GB, and `LOOVIE_KIND=music` roughly 7 GB. See [`MODELS.md`](MODELS.md) for the per-model breakdown.
 - **Python.** 3.10, 3.11, or 3.12.
 - **git.**
 - **A HuggingFace account and read token**: [`25-huggingface-and-gated-models.md`](25-huggingface-and-gated-models.md). You will need to accept a gated licence for at least one model. Do this first; the download will fail loudly if you skip it.
@@ -130,9 +130,9 @@ The script prints the resolved path and source at startup, for example:
 `LOOVIE_KIND` selects which rows from the manifest to pull:
 
 - `images`: FLUX.2 Klein, Qwen-Image 2.1 (Turbo + DWD), P-Image-OSS, FLUX 3 Klein, Krea 2, MiniMax H3 Image and their encoders/VAEs (~124 GB).
-- `videos`: LTX 2.3, LTX 2.5, Pika H3 Flex / HD / CodecOPSD and HyperFlow H3 Flash, including the shared H3 encoders/VAEs (~215 GB).
+- `videos`: LTX 2.3, LTX 2.5, Pika H3 Flex / HD / CodecOPSD (standard, extra, video) and HyperFlow H3 Flash, including the shared H3 encoders/VAEs (~219 GB).
 - `music`: YuE2, Stable Audio 3 and the shared text encoder (~7 GB). This also covers sound effects.
-- `all`: every row (~349 GB).
+- `all`: every row (~353 GB).
 
 Pick the smallest set you need. Add `LOOVIE_MODELS=` to limit a run to individual model ids, for example `LOOVIE_MODELS=hyperflow-h3-flash`. The downloader skips files that are already present, so it is safe to re-run after enabling another model. `/loovie/capabilities` reflects what is actually on disk.
 

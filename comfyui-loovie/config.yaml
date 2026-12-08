@@ -270,6 +270,16 @@ workflows:
     description: "Pika H3 Flex 6-step reference-to-video with CodecOPSD token pruning (needs ComfyUI-CodecOPSD)."
     max_wait_seconds: 1800
 
+  pika-flex-ref2v-codecopsd-extra:
+    file: "workflows/pika-flex-ref2v-codecopsd-extra.json"
+    description: "CodecOPSD Extra: TAEH3 encode, Sol-H3-VAE decode, Sol-Attn and SageAttention (needs ComfyUI-CodecOPSD)."
+    max_wait_seconds: 1800
+
+  pika-flex-ref2v-codecopsd-video:
+    file: "workflows/pika-flex-ref2v-codecopsd-video.json"
+    description: "CodecOPSD with priority pruning at 90% for reference videos; fastest, more drift."
+    max_wait_seconds: 1800
+
   hyperflow-h3-flash-t2v-fast:
     file: "workflows/hyperflow-h3-flash-t2v-fast.json"
     description: "HyperFlow H3 Flash, 4-step text-to-video (fast, draft quality)."

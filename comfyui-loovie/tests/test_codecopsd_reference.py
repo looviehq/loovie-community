@@ -147,3 +147,33 @@ def test_shipped_graph_wires_the_codecopsd_nodes() -> None:
 
     unet = workflow["20"]["inputs"]["unet_name"]
     assert unet == "minimax_h3_ref2va_pruned_int8_convrot.safetensors"
+
+
+def test_extra_graph_uses_tae_sol_vae_sparse_and_sage() -> None:
+    workflow = json.loads((WORKFLOWS_DIR / "pika-flex-ref2v-codecopsd-extra.json").read_text())
+
+    encode_vae = workflow["23"]["inputs"]["vae_name"]
+    decode_vae = workflow["27"]["inputs"]["vae_name"]
+    assert encode_vae == "taeh3.safetensors"
+    assert decode_vae == "minimax_h3_sol_vae_fp16.safetensors"
+    assert workflow["46"]["inputs"]["vae"] == ["27", 0]
+    assert workflow["40"]["inputs"]["vae"] == ["23", 0]
+
+    # UNET -> Pika LoRA -> Sol-Attn -> CodecOPSD LoRA -> guider.
+    assert workflow["26"]["class_type"] == "BlockSparseAttention"
+    assert workflow["26"]["inputs"]["model"] == ["21", 0]
+    assert workflow["26"]["inputs"]["selection"] == "sol-attn"
+    assert workflow["25"]["inputs"]["model"] == ["26", 0]
+    assert workflow["25"]["inputs"]["sage_attention"] is True
+    assert workflow["43"]["inputs"]["model"] == ["25", 0]
+
+    assert workflow["41"]["inputs"]["sampler_name"] == "lcm"
+    assert workflow["42"]["inputs"]["sigmas"].split(", ")[0] == "1.0"
+    assert workflow["49"]["class_type"] == "FastSaveVideoCodecOPSD"
+
+
+def test_video_preset_uses_priority_pruning_at_90_percent() -> None:
+    workflow = json.loads((WORKFLOWS_DIR / "pika-flex-ref2v-codecopsd-video.json").read_text())
+    inputs = workflow["40"]["inputs"]
+    assert inputs["codec_pruning"] == "priority"
+    assert inputs["drop_rate"] == 90
