@@ -26,7 +26,7 @@ open https://github.com/looviehq/loovie-community/blob/main/docs/30-runpod.md
 # B. Run on your own GPU using the reference workflows we ship.
 #    FLUX.2 Klein image works on 4090/5090; LTX 2.5 video on 5090; YuE2
 #    music on a 24 GB card. Pika H3 Flex works with the shipped ComfyUI graphs
-#    (official/turbo/HD; ~46 GB of shared base weights).
+#    (official/turbo/HD; ~70 GB of shared base weights).
 #    Pick only the models your card can hold (one large video model at a
 #    time on 24–32 GB):
 #      python loovie-community/comfyui-loovie/scripts/models.py recommend --vram 32

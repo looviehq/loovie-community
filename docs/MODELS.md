@@ -22,6 +22,7 @@ follow carry the detail and the links.
 | LTX-2.3 (22B) | video | Lightricks LTX community licence | no | Commercial restrictions depend on the variant; read the terms. |
 | LTX-2.5 (22B) | video | LTX-2.x Community License | yes | Free under $10M annual revenue; paid licence above that. |
 | Pika H3 Flex (+ HD) | video | MiniMax H3 Community License + Pika adapters | yes (adapters) | Territory-limited (not EU/UK/KR/US) and commercial conditions; read it. |
+| CodecOPSD H3 Ref2VA (LoRA) | video (accelerator) | CodecOPSD research licence + MiniMax H3 Community License | no | **Code is research-only**; commercial use needs a licence from the CodecOPSD authors. The LoRA is an H3 derivative, so the territory limits apply too. |
 | HyperFlow H3 Flash | video | MiniMax H3 Community License | no | Same territory and commercial conditions as H3. |
 | Gemma-3 12B encoder (LTX-2.3) | video (encoder) | Google Gemma Terms of Use | yes | Gemma acceptable-use policy applies. |
 | RealESRGAN x2plus | video (upscaler) | BSD-3-Clause | no | Permissive. |
@@ -207,6 +208,43 @@ The downloader skips files that are already present, so it is safe to re-run aft
   and `pika-flex-{t2v,i2v,fl2v,ref2v}-hd.json`. The official adapters come from
   `Comfy-Org/MiniMax-H3`; the turbo/HD adapters come from
   `Pika-Labs/Pika-H3-Flex-Turbo-LoRA`.
+
+### CodecOPSD H3 Ref2VA (Pika H3 Flex acceleration)
+
+- **Purpose:** reference-to-video acceleration for `pika-flex`. CodecOPSD
+  prunes redundant condition tokens with an H.264 pass and adapts the model to
+  the pruned pattern with a small LoRA, for roughly 1.9x faster denoising on
+  average and up to 8.4x with many references. See
+  [`H3-ACCELERATIONS.md`](H3-ACCELERATIONS.md) for the method and numbers.
+- **HuggingFace:** [`HikariDawn/CodecOPSD-H3-Ref2VA`](https://huggingface.co/HikariDawn/CodecOPSD-H3-Ref2VA)
+  (LoRA) + `Comfy-Org/MiniMax-H3` (INT8 convrot Ref2VA checkpoint, shared text
+  encoder and VAEs).
+- **Licence:** the **CodecOPSD code is research-only**; commercial use needs a
+  licence from its authors. The LoRA weights and the INT8 checkpoint are
+  MiniMax H3 derivatives under the **MiniMax H3 Community License**, including
+  its territory limits (not EU/UK/South Korea/US without authorization). Read
+  both before selling outputs.
+- **Files:** `minimax_h3_ref2va_pruned_int8_convrot.safetensors` (~21 GB),
+  `codecopsd_minimax_h3_ref2va.safetensors` (~2.6 GB), plus the shared
+  `qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors`,
+  `minimax_h3_video_vae_fp16.safetensors` and
+  `minimax_h3_audio_vae_fp32.safetensors` already pulled by `pika-flex`.
+- **Modes:** reference-to-video only (up to 9 images, 3 videos, 3 audio clips).
+  Same 384p / 480p / 540p / 768p, 5-15 s, 24 fps, `17n + 5` frames, with audio.
+- **Recipe:** Pika's 6-step adapter plus CodecOPSD LoRA, codec pruning
+  `default` (adaptive drop), VLM drop on, references sized as CodecOPSD
+  trained (pictures short edge 1024-2048, videos at the output size).
+- **Planning VRAM:** same as `pika-flex`, 24 GB minimum / 32 GB recommended;
+  token pruning lowers activation memory, so a reference-heavy request may fit
+  where the stock graph would not.
+- **Download:** `LOOVIE_KIND=videos LOOVIE_MODELS=pika-flex bash docker/download_models.sh`.
+- **ComfyUI:** requires the
+  [`ComfyUI-CodecOPSD`](https://github.com/Kiteretsu77/CodecOPSD) custom-node
+  pack in `custom_nodes/` (copy `CodecOPSD/comfyui` there and install its
+  `requirements.txt`). The shipped graph is
+  `pika-flex-ref2v-codecopsd.json`, selected as the **CodecOPSD** variant of
+  `pika-flex`. Without the pack, that variant fails with an install hint while
+  every other workflow keeps loading.
 
 ### HyperFlow H3 Flash (MiniMax H3 distill)
 

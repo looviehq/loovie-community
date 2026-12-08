@@ -20,6 +20,7 @@ ARG COMFYUI_REF=v0.45.0
 ARG COMFYUI_LTX_REF=220e1d45aa0469f518e982102fca4dca92a61862
 ARG COMFYUI_GGUF_REF=6ea2651e7df66d7585f6ffee804b20e92fb38b8a
 ARG COMFYUI_HYPERFLOW_REF=20a22ab2b075f3c948eb5dba62637ff89fc0f363
+ARG CODECOPSD_REF=bae7954c77f23c68a7d07f569b9525136d8341bb
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
@@ -73,6 +74,17 @@ RUN git clone https://github.com/Video-Rebirth/ComfyUI-HyperFlow-Flash.git \
         /opt/comfyui/custom_nodes/ComfyUI-HyperFlow-Flash \
     && git -C /opt/comfyui/custom_nodes/ComfyUI-HyperFlow-Flash checkout "${COMFYUI_HYPERFLOW_REF}" \
     && pip install -r /opt/comfyui/custom_nodes/ComfyUI-HyperFlow-Flash/requirements.txt
+
+# Install the CodecOPSD nodes for the Pika H3 Flex ref2v accel variant
+# (`CodecOPSDRef2VAEncode` + `CodecOPSDLoRA`). Only the `comfyui/` subfolder is
+# the ComfyUI pack; the repo root pins its own PyTorch, so it must not be
+# pip-installed into ComfyUI. `requirements.txt` adds the codec reader wheel and
+# pins imageio-ffmpeg 0.7.0, which codec pruning depends on.
+RUN git clone https://github.com/Kiteretsu77/CodecOPSD.git /tmp/CodecOPSD \
+    && git -C /tmp/CodecOPSD checkout "${CODECOPSD_REF}" \
+    && cp -r /tmp/CodecOPSD/comfyui /opt/comfyui/custom_nodes/ComfyUI-CodecOPSD \
+    && pip install -r /opt/comfyui/custom_nodes/ComfyUI-CodecOPSD/requirements.txt \
+    && rm -rf /tmp/CodecOPSD
 
 # Copy and install the Loovie reference implementation.
 # Build context root is the repo root; we copy comfyui-loovie/ into the

@@ -39,6 +39,7 @@ Workflows shipped (one JSON per file under `workflows/`):
 | Video | `ltx25-motion-fast` | follow a reference clip from a start frame |
 | Video | `ltx25-upscale-fast` | 2× latent upscale plus a short refine pass |
 | Video | `hyperflow-h3-flash-{t2v,i2v,fl2v,ref2v}-{fast,flash,hq}` | HyperFlow H3 Flash (needs ComfyUI-GGUF) |
+| Video | `pika-flex-ref2v-codecopsd` | Pika H3 Flex reference-to-video with CodecOPSD token pruning (needs ComfyUI-CodecOPSD) |
 
 The capabilities manifest is built dynamically from the workflows you
 register in `config.yaml`. Remove an entry to hide that capability from the
@@ -114,6 +115,14 @@ refs; bare-metal installs must clone them next to `loovie`.
 `minimax-h3-image-*` runs entirely on core ComfyUI nodes, but needs **ComfyUI
 0.45.0** or newer for `MiniMaxH3ImageConditioning`; the Docker image and the
 quickstart both pin `v0.45.0`.
+
+`pika-flex-ref2v-codecopsd` additionally needs the
+[`ComfyUI-CodecOPSD`](https://github.com/Kiteretsu77/CodecOPSD) pack in
+`custom_nodes/` (copy `CodecOPSD/comfyui` there and install its
+`requirements.txt`). It is a reference-to-video accelerant for Pika H3 Flex:
+codec pruning drops redundant condition tokens and a small LoRA keeps quality.
+See [`docs/H3-ACCELERATIONS.md`](../docs/H3-ACCELERATIONS.md) for the method,
+numbers and licensing.
 
 ## Extending
 

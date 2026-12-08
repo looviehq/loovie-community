@@ -351,6 +351,13 @@ def _pika() -> ModelSpec:
             "HD",
             "8-step HD recipe, including reference-to-video.",
         ),
+        VariantSpec(
+            "codecopsd",
+            "CodecOPSD",
+            "Reference-to-video with codec-pruned condition tokens; "
+            "needs the ComfyUI-CodecOPSD custom node.",
+            capabilities=("ref2v",),
+        ),
     )
     modes = ("t2v", "i2v", "fl2v", "ref2v")
     workflows: dict[tuple[str, str], str] = {}
