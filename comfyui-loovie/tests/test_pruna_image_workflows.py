@@ -128,7 +128,5 @@ def test_dwd_head_is_a_tracked_model_file() -> None:
         }
     }
     missing = missing_model_files(graph, listing={"dwd": set()})
-    assert [item.filename for item in missing] == [
-        "p_q_image_2.1_dwd_comfyui_bf16.safetensors"
-    ]
+    assert [item.filename for item in missing] == ["p_q_image_2.1_dwd_comfyui_bf16.safetensors"]
     assert missing[0].folders == ("dwd",)
