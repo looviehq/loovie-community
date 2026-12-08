@@ -29,6 +29,8 @@ Workflows shipped (one JSON per file under `workflows/`):
 | Family | Workflow | Modes |
 | --- | --- | --- |
 | Image | `flux-2-klein` | t2i, i2i (up to 4 reference images) |
+| Image | `qwen-image-2-1-{t2i,i2i}-dwd` | Qwen-Image 2.1 Turbo with the Pruna DWD head (needs `pruna_dwd`) |
+| Image | `p-image-oss-{t2i,i2i}-int8` | Pruna's optimized H3 image, 8-step |
 | Video | `ltx25-t2v-{fast,pro}` | text-to-video |
 | Video | `ltx25-i2v-{fast,pro}` | image-to-video |
 | Video | `ltx25-fl2v-{fast,pro}` | first+last frame to video |
@@ -102,6 +104,8 @@ the exact files that are still missing.
 | `ltx23-*-fast` | LTX 2.3 distilled checkpoint, Gemma-3-12B text encoder |
 | `ltx23-*-pro` | LTX 2.3 checkpoint + spatial upscaler, Gemma-3-12B text encoder |
 | `minimax-h3-image-*` | MiniMax H3 Image INT8 DiT + image VAE, Qwen3-VL-32B H3 text encoder |
+| `p-image-oss-*-int8` | P-Image-OSS INT8 DiT + text encoder + VAE |
+| `qwen-image-2-1-*-dwd` | Qwen-Image 2.1 Turbo + Qwen3-VL-8B + Qwen VAE (editing), plus the DWD head in `models/dwd/` |
 | `ltx25-{t2v,i2v,fl2v}-fast` | LTX 2.5 distilled transformer, Gemma-4-12B text encoder, video + audio VAE |
 | `ltx25-{edit,retake,extend,motion}-fast` | the same LTX 2.5 base weights; source clips are downloaded at request time |
 | `ltx25-ref2v-fast` | the LTX 2.5 base weights plus the Ingredients IC-LoRA (`ltx-2.3-22b-ic-lora-ingredients-0.9.safetensors`, gated) |
@@ -114,7 +118,7 @@ refs; bare-metal installs must clone them next to `loovie`.
 
 `minimax-h3-image-*` runs entirely on core ComfyUI nodes, but needs **ComfyUI
 0.45.0** or newer for `MiniMaxH3ImageConditioning`; the Docker image and the
-quickstart both pin `v0.45.0`.
+quickstart both pin `v0.46.4` (Pruna's DWD nodes need 0.46).
 
 `pika-flex-ref2v-codecopsd` additionally needs the
 [`ComfyUI-CodecOPSD`](https://github.com/Kiteretsu77/CodecOPSD) pack in
@@ -123,6 +127,16 @@ quickstart both pin `v0.45.0`.
 codec pruning drops redundant condition tokens and a small LoRA keeps quality.
 See [`docs/H3-ACCELERATIONS.md`](../docs/H3-ACCELERATIONS.md) for the method,
 numbers and licensing.
+
+`qwen-image-2-1-*-dwd` additionally needs the
+[`pruna_dwd`](https://huggingface.co/PrunaAI/P-Q-Image-2.1-DWD-Comfy) node
+pack in `custom_nodes/` and the DWD head in `models/dwd/`. It requires
+**ComfyUI 0.46.0** or newer. It keeps the 8-step Turbo schedule and skips the
+VAE decode; the head is under the Qwen Research License (non-commercial).
+
+`p-image-oss-*-int8` runs on core ComfyUI nodes (0.45.0+). P-Image-OSS is
+Pruna's optimized MiniMax H3 image model and keeps the H3 community licence,
+including the "Powered by MiniMax H3" attribution.
 
 ## Extending
 

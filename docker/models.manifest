@@ -34,6 +34,24 @@ image	Comfy-Org/MiniMax-H3-Image	diffusion_models/minimax_h3_image_pruned_int8_c
 image	Comfy-Org/MiniMax-H3-Image	vae/minimax_h3_image_vae_fp16.safetensors	minimax_h3_image_vae_fp16.safetensors	vae	minimax-h3-image
 image	Comfy-Org/MiniMax-H3	text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors	qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors	text_encoders	minimax-h3-image
 
+# --- Image: Qwen-Image 2.1 Turbo (~32 GB, bf16, shared by turbo + DWD) -------
+# The base files for qwen-image-2.1. The DWD head is the PrunaAI decoder-free
+# last step (Qwen RESEARCH licence: non-commercial). `_dwd` workflows need the
+# `pruna_dwd` custom node and ComfyUI 0.46+.
+image	Comfy-Org/Qwen-Image-2.1	diffusion_models/qwen_image_2.1_turbo_bf16.safetensors	qwen_image_2.1_turbo_bf16.safetensors	diffusion_models	qwen-image-2.1
+image	Comfy-Org/Qwen-Image-2.1	text_encoders/qwen3vl_8b_bf16.safetensors	qwen3vl_8b_bf16.safetensors	text_encoders	qwen-image-2.1
+image	Comfy-Org/Qwen-Image-2.1	vae/qwen_image_2.1_vae_bf16.safetensors	qwen_image_2.1_vae_bf16.safetensors	vae	qwen-image-2.1
+image	PrunaAI/P-Q-Image-2.1-DWD-Comfy	p_q_image_2.1_dwd_comfyui_bf16.safetensors	p_q_image_2.1_dwd_comfyui_bf16.safetensors	dwd	qwen-image-2.1
+
+# --- Image: P-Image-OSS / Pruna's H3 image (~30 GB, INT8) --------------------
+# Pruna's optimized H3 image model, INT8 set; the prompt upsampler is optional
+# and not wired by the shipped graphs. MiniMax H3 Community Licence applies,
+# including the territory limits and the "Powered by MiniMax H3" attribution.
+image	PrunaAI/P-Image-OSS-Comfy	diffusion_models/p-h3-image_int8_convrot.safetensors	p-h3-image_int8_convrot.safetensors	diffusion_models	p-image-oss
+image	PrunaAI/P-Image-OSS-Comfy	text_encoders/p-h3-image_text_encoder_int8_convrot.safetensors	p-h3-image_text_encoder_int8_convrot.safetensors	text_encoders	p-image-oss
+image	PrunaAI/P-Image-OSS-Comfy	vae/p-h3-image_vae_int8_convrot.safetensors	p-h3-image_vae_int8_convrot.safetensors	vae	p-image-oss
+
+
 # --- Video: LTX-2.3 (~70 GB) ------------------------------------------------
 video	Comfy-Org/ltx-2	split_files/text_encoders/gemma_3_12B_it_fp8_scaled.safetensors	gemma_3_12B_it_fp8_scaled.safetensors	text_encoders	ltx-2.3
 video	Lightricks/LTX-2.3-fp8	ltx-2.3-22b-dev-fp8.safetensors	ltx-2.3-22b-dev-fp8.safetensors	checkpoints	ltx-2.3

@@ -36,6 +36,8 @@ MODEL_FILE_INPUTS: dict[str, tuple[str, ...]] = {
     "clip_name3": ("text_encoders", "clip", "clip_gguf"),
     "vae_name": ("vae",),
     "lora_name": ("loras",),
+    # Pruna's DWD heads (decoder-free last step), from ComfyUI/models/dwd/.
+    "dwd_name": ("dwd",),
     "control_net_name": ("controlnet",),
     "style_model_name": ("style_models",),
     "upscale_model_name": ("upscale_models",),

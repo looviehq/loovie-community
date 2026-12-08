@@ -24,6 +24,8 @@ reference. The published accelerations attack each layer separately.
 | Condition token pruning | Drop redundant reference tokens before the DiT | CodecOPSD (this branch) |
 | Faster text encoder | BF16 VLM, FP8 VLM, VLM-side pruning | CodecOPSD encode node, `--text-encoder fp8` upstream |
 | Faster VAE / attention | TAEH3 encode, Sol-H3-VAE decode, Sol-Attn, SageAttention2 | CodecOPSD Extra Acceleration |
+| Decoder-free last step | Predict pixels from the transformer, skip the VAE decode | Qwen-Image 2.1 DWD (this branch) |
+| Optimised image model | Pruna's INT8/4-bit compression of H3 image | P-Image-OSS (this branch) |
 | Faster I/O | GPU-side video encode, pinned offload | CodecOPSD Save Video (fast), upstream `--offload` |
 
 They compose. The upstream CodecOPSD "Extreme Acceleration" example stacks a
@@ -153,6 +155,47 @@ wired here yet; adding them means swapping loaders and turning on
   of 1024-2048 and videos follow the output size. That is what the LoRA was
   trained on. `Official setting` restores ComfyUI's behaviour if you are
   comparing.
+
+## Pruna: H3 image and Qwen-Image 2.1 DWD
+
+Two more accelerations are wired for the **image** side.
+
+### P-Image-OSS (Pruna's H3 image)
+
+[`PrunaAI/P-Image-OSS-Comfy`](https://huggingface.co/PrunaAI/P-Image-OSS-Comfy)
+is an optimized MiniMax-H3 image model: 8-step text-to-image and editing with up
+to 8 pictures, no CFG, and native ComfyUI nodes (`PH3ImageConditioning`,
+`MiniMaxH3SigmaShift`). Every component has bf16, INT8 and 4-bit forms; the
+reference server ships the INT8 set (21.2 + 5.1 + 3.1 GB) as the `p-image-oss`
+model, because it peaks at ~31 GB of VRAM at 8 MP instead of 143 GB of H3
+weights.
+
+- Shipped graphs: `p-image-oss_t2i_int8.json`, `p-image-oss_i2i_int8.json`.
+- 8-step sigma grid `1.0, 0.984753, ..., 0.528718, 0.0`, `euler`, `cfg 1`.
+- Optional prompt upsampler (Qwen3.5-9B, 6.7-19.3 GB) is **not** wired; it
+  improves short prompts a lot. Add it before relying on one-line requests.
+- Licence: MiniMax H3 Community License, including the territory limits and the
+  required **"Powered by MiniMax H3"** attribution.
+
+### Qwen-Image 2.1 DWD (Pruna)
+
+[`PrunaAI/P-Q-Image-2.1-DWD-Comfy`](https://huggingface.co/PrunaAI/P-Q-Image-2.1-DWD-Comfy)
+implements *Decoding Without a Decoder*: steps 1-7 are the stock Qwen-Image 2.1
+Turbo model, and step 8 runs a 1.95 GB head that writes pixels straight out of
+the transformer, with no VAE decode. The reference benchmark reports only
+~1.1x end-to-end speed (the VAE decode was already cheap) but a large
+**activation-memory** cut: 7.06 GB -> 0.69 GB at 1024² and 28.2 GB -> 2.7 GB at
+2048².
+
+- Shipped as the `dwd` variant of `qwen-image-2.1`
+  (`qwen-image-2-1-{t2i,i2i}-dwd`), on the same Turbo checkpoint the turbo
+  variant already uses, plus the DWD head.
+- 8-step Turbo sigmas split at step 7, `euler`, `cfg 1`. Keep the schedule: the
+  head is trained on the last sigma.
+- Needs the `pruna_dwd` custom node and **ComfyUI 0.46+** (the repo pin is
+  `v0.46.4`).
+- Licence: the **head** is Qwen Research License (non-commercial); the base
+  checkpoint stays Apache-2.0, and the node/workflows are Apache-2.0.
 
 ## Licensing
 

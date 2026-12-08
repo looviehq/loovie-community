@@ -370,6 +370,7 @@ def test_repo_config_advertises_the_shipped_models() -> None:
         "flux-3-klein",
         "krea-2",
         "minimax-h3-image",
+        "p-image-oss",
     ]
     assert [m["id"] for m in manifest["models"]["ss_videos"]] == [
         "ltx-2.5",
