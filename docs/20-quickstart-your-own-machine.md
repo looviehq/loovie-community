@@ -92,9 +92,31 @@ git -C ComfyUI-HyperFlow-Flash checkout 20a22ab2b075f3c948eb5dba62637ff89fc0f363
 pip install -r ComfyUI-HyperFlow-Flash/requirements.txt
 ```
 
+The acceleration variants need three more packs (same pins as the Docker image):
+
+```sh
+# Still in ComfyUI/custom_nodes
+# CodecOPSD: the Pika H3 Flex codecopsd, -extra and -video ref2v variants.
+git clone https://github.com/Kiteretsu77/CodecOPSD.git /tmp/CodecOPSD
+git -C /tmp/CodecOPSD checkout bae7954c77f23c68a7d07f569b9525136d8341bb
+cp -r /tmp/CodecOPSD/comfyui ComfyUI-CodecOPSD
+pip install -r ComfyUI-CodecOPSD/requirements.txt
+rm -rf /tmp/CodecOPSD
+
+# Pruna's DWD nodes: the Qwen-Image 2.1 `dwd` variant. No extra packages.
+git clone https://huggingface.co/PrunaAI/P-Q-Image-2.1-DWD-Comfy /tmp/pruna-dwd
+git -C /tmp/pruna-dwd checkout 7803e78f9e3ece36d10605d569aea937be193905
+cp -r /tmp/pruna-dwd/pruna_dwd ./pruna_dwd
+rm -rf /tmp/pruna-dwd
+
+# LongCat Video Avatar 1.6 (audio-driven talking video). No extra packages.
+git clone https://github.com/PedroMarinhoDev/ComfyUI-LongCat-Avatar.git
+git -C ComfyUI-LongCat-Avatar checkout 31fbd2209aeaa4c81534a23266f635832336d211
+```
+
 ### 3. Download the models
 
-Run the downloader from the **ComfyUI directory** (same place as steps 1–2). It reads [`docker/models.manifest`](../docker/models.manifest) and downloads the weights for the reference workflows you enable: FLUX.2 Klein, Qwen-Image 2.1, FLUX 3 Klein, Krea 2, MiniMax H3 Image, LTX 2.3 / 2.5, Pika H3 Flex / HD, HyperFlow H3 Flash, YuE2 and Stable Audio 3.
+Run the downloader from the **ComfyUI directory** (same place as steps 1–2). It reads [`docker/models.manifest`](../docker/models.manifest) and downloads the weights for the reference workflows you enable: FLUX.2 Klein, Qwen-Image 2.1 (Turbo + DWD head), FLUX 3 Klein, Krea 2, MiniMax H3 Image, P-Image-OSS, LTX 2.3 / 2.5, Pika H3 Flex / HD / CodecOPSD (standard, extra, video), HyperFlow H3 Flash, LongCat Video Avatar 1.6, YuE2 and Stable Audio 3.
 
 **This step is not optional.** A server can start with no models, but the first generation for a missing model fails with `BYO_MODEL_FILES_MISSING`. The start-up check and [`comfyui-loovie/scripts/check_models.py`](../comfyui-loovie/scripts/check_models.py) name the exact files to download.
 
@@ -134,7 +156,30 @@ The script prints the resolved path and source at startup, for example:
 - `music`: YuE2, Stable Audio 3 and the shared text encoder (~7 GB). This also covers sound effects.
 - `all`: every row (~378 GB).
 
-Pick the smallest set you need. Add `LOOVIE_MODELS=` to limit a run to individual model ids, for example `LOOVIE_MODELS=hyperflow-h3-flash`. The downloader skips files that are already present, so it is safe to re-run after enabling another model. `/loovie/capabilities` reflects what is actually on disk.
+Pick the smallest set you need. Add `LOOVIE_MODELS=` to limit a run to individual model ids, for example `LOOVIE_MODELS=hyperflow-h3-flash`. The downloader skips files that are already present, so it is safe to re-run after enabling another model.
+
+`/loovie/capabilities` reflects the models **enabled in `config.yaml`**, not what happens to be on disk. A model you advertise but have not downloaded still shows in the app and only fails at request time with `BYO_MODEL_FILES_MISSING`, so keep the two in sync.
+
+#### Choose the models you support
+
+Two places in `comfyui-loovie/config.yaml` decide the surface:
+
+- **`models.enabled`** lists the model ids per modality. Remove an id and that model disappears from `/loovie/capabilities`; the app never offers it. `models.defaults` must point at an enabled model.
+- **`workflows:`** decides modes and variants. Every registered workflow is exposed; remove one entry (for example `pika-flex-ref2v-codecopsd-video`) to hide that variant while keeping the rest of the model.
+
+```yaml
+models:
+  enabled:
+    image: [flux-2-klein, qwen-image-2.1]
+    video: [ltx-2.5, longcat-avatar-1.6]
+    music: [yue2]
+  defaults:
+    image: flux-2-klein
+    video: ltx-2.5
+    music: yue2
+```
+
+Then fetch only those ids with `LOOVIE_MODELS=` (above), and install only the custom-node packs their workflows need (step 2). `python loovie-community/comfyui-loovie/scripts/models.py recommend --vram <GB>` prints what fits your card, including the new CodecOPSD/Pruna/LongCat variants.
 
 #### Command
 
