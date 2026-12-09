@@ -728,6 +728,45 @@ CATALOG: tuple[ModelSpec, ...] = (
     _ltx25(),
     _pika(),
     _hyperflow_flash(),
+    ModelSpec(
+        id="longcat-avatar-1.6",
+        modality="video",
+        label="LongCat Video Avatar 1.6",
+        description=(
+            "Meituan LongCat-Video-Avatar 1.6: audio-driven talking video from a "
+            "start picture and a speech clip. The video is as long as the speech."
+        ),
+        capabilities=("ref2v",),
+        variants=(
+            VariantSpec(
+                "distilled",
+                "Distilled",
+                "8 steps with the DMD + OPSD LoRAs, cfg 1.",
+                default=True,
+            ),
+        ),
+        workflows={("ref2v", "distilled"): "longcat-avatar-1-6-distilled"},
+        resolutions=("480p", "720p"),
+        aspect_ratios=("auto", "16:9", "9:16", "1:1", "4:3", "3:4"),
+        # One start picture (the person) and one speech clip (the audio that
+        # drives the lip-sync and is muxed into the result).
+        reference_count=1,
+        max_reference_images=1,
+        max_reference_audios=1,
+        max_reference_videos=0,
+        audio=AUDIO_ALWAYS,
+        # A natural prompt (no `<Picture n>` vocabulary); the length comes from
+        # the speech, so `durations` stays empty and the request's duration is
+        # ignored by the graph.
+        reference_dialect="none",
+        dialogue_syntax="none",
+        supports_negative_prompt=False,
+        prompt_char_limit=3000,
+        vram_gb=16,
+        recommended_vram_gb=24,
+        residency_group="longcat-avatar",
+        min_comfyui="0.44.0",
+    ),
 )
 
 

@@ -22,6 +22,7 @@ ARG COMFYUI_GGUF_REF=6ea2651e7df66d7585f6ffee804b20e92fb38b8a
 ARG COMFYUI_HYPERFLOW_REF=20a22ab2b075f3c948eb5dba62637ff89fc0f363
 ARG CODECOPSD_REF=bae7954c77f23c68a7d07f569b9525136d8341bb
 ARG PRUNA_DWD_REF=7803e78f9e3ece36d10605d569aea937be193905
+ARG LONGCAT_AVATAR_REF=31fbd2209aeaa4c81534a23266f635832336d211
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
@@ -96,6 +97,13 @@ RUN git clone https://huggingface.co/PrunaAI/P-Q-Image-2.1-DWD-Comfy /tmp/pruna-
     && mkdir -p /opt/comfyui/custom_nodes/pruna_dwd \
     && cp -r /tmp/pruna-dwd/pruna_dwd/. /opt/comfyui/custom_nodes/pruna_dwd/ \
     && rm -rf /tmp/pruna-dwd
+
+# Install the native LongCat-Video-Avatar 1.6 nodes (audio-driven talking video).
+# The pack needs no extra Python packages; it uses ComfyUI's own samplers,
+# Whisper audio encoder and Wan 2.1 UMT5/VAE.
+RUN git clone https://github.com/PedroMarinhoDev/ComfyUI-LongCat-Avatar.git \
+        /opt/comfyui/custom_nodes/ComfyUI-LongCat-Avatar \
+    && git -C /opt/comfyui/custom_nodes/ComfyUI-LongCat-Avatar checkout "${LONGCAT_AVATAR_REF}"
 
 # Copy and install the Loovie reference implementation.
 # Build context root is the repo root; we copy comfyui-loovie/ into the

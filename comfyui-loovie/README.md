@@ -42,6 +42,7 @@ Workflows shipped (one JSON per file under `workflows/`):
 | Video | `ltx25-upscale-fast` | 2× latent upscale plus a short refine pass |
 | Video | `hyperflow-h3-flash-{t2v,i2v,fl2v,ref2v}-{fast,flash,hq}` | HyperFlow H3 Flash (needs ComfyUI-GGUF) |
 | Video | `pika-flex-ref2v-codecopsd{,-extra,-video}` | Pika H3 Flex reference-to-video with CodecOPSD token pruning (needs ComfyUI-CodecOPSD) |
+| Video | `longcat-avatar-1-6-distilled` | LongCat Video Avatar 1.6 audio-driven talking video (needs ComfyUI-LongCat-Avatar) |
 
 The capabilities manifest is built dynamically from the workflows you
 register in `config.yaml`. Remove an entry to hide that capability from the
@@ -107,6 +108,7 @@ the exact files that are still missing.
 | `p-image-oss-*-int8` | P-Image-OSS INT8 DiT + text encoder + VAE |
 | `qwen-image-2-1-*-dwd` | Qwen-Image 2.1 Turbo + Qwen3-VL-8B + Qwen VAE (editing), plus the DWD head in `models/dwd/` |
 | `pika-flex-ref2v-codecopsd*` | INT8 convrot Ref2VA + CodecOPSD LoRA; Extra also TAEH3 (`vae_approx/`) and Sol-H3-VAE (`vae/`) |
+| `longcat-avatar-1-6-distilled` | LongCat Avatar INT8 transformer + DMD/OPSD LoRAs + Whisper encoder, UMT5 and Wan 2.1 VAE |
 | `ltx25-{t2v,i2v,fl2v}-fast` | LTX 2.5 distilled transformer, Gemma-4-12B text encoder, video + audio VAE |
 | `ltx25-{edit,retake,extend,motion}-fast` | the same LTX 2.5 base weights; source clips are downloaded at request time |
 | `ltx25-ref2v-fast` | the LTX 2.5 base weights plus the Ingredients IC-LoRA (`ltx-2.3-22b-ic-lora-ingredients-0.9.safetensors`, gated) |
@@ -141,6 +143,11 @@ VAE decode; the head is under the Qwen Research License (non-commercial).
 `p-image-oss-*-int8` runs on core ComfyUI nodes (0.45.0+). P-Image-OSS is
 Pruna's optimized MiniMax H3 image model and keeps the H3 community licence,
 including the "Powered by MiniMax H3" attribution.
+
+`longcat-avatar-1-6-distilled` additionally needs the
+[`ComfyUI-LongCat-Avatar`](https://github.com/PedroMarinhoDev/ComfyUI-LongCat-Avatar)
+pack in `custom_nodes/` (no extra packages). It takes one start picture and one
+speech clip (`ref2v`), and writes a lip-synced video as long as the speech.
 
 ## Extending
 

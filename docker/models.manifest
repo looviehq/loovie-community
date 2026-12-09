@@ -98,6 +98,17 @@ video	Comfy-Org/MiniMax-H3	text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safete
 video	Comfy-Org/MiniMax-H3	vae/minimax_h3_video_vae_fp16.safetensors	minimax_h3_video_vae_fp16.safetensors	vae	hyperflow-h3-flash
 video	Comfy-Org/MiniMax-H3	vae/minimax_h3_audio_vae_fp32.safetensors	minimax_h3_audio_vae_fp32.safetensors	vae	hyperflow-h3-flash
 
+# --- Video: LongCat-Video-Avatar 1.6 (~25 GB) -------------------------------
+# Audio-driven talking video: one start picture + one speech clip. The
+# transformer/LoRAs/Whisper encoder come from Pedro's ComfyUI repack (MIT); the
+# UMT5 text encoder and Wan 2.1 VAE are Comfy-Org's int8/fp16 files.
+video	PedroMarinhoDev/LongCat-Video-Avatar-1.6-ComfyUI	diffusion_models/longcat-video-avatar/longcat_video_avatar_1.6_int8_convrot.safetensors	longcat_video_avatar_1.6_int8_convrot.safetensors	diffusion_models	longcat-avatar-1.6
+video	PedroMarinhoDev/LongCat-Video-Avatar-1.6-ComfyUI	loras/longcat-video-avatar/longcat_video_avatar_1.6_dmd_lora_bf16.safetensors	longcat_video_avatar_1.6_dmd_lora_bf16.safetensors	loras	longcat-avatar-1.6
+video	PedroMarinhoDev/LongCat-Video-Avatar-1.6-ComfyUI	loras/longcat-video-avatar/longcat_video_avatar_1.6_opsd_lora_bf16.safetensors	longcat_video_avatar_1.6_opsd_lora_bf16.safetensors	loras	longcat-avatar-1.6
+video	PedroMarinhoDev/LongCat-Video-Avatar-1.6-ComfyUI	audio_encoders/whisper_large_v3_encoder_fp16.safetensors	whisper_large_v3_encoder_fp16.safetensors	audio_encoders	longcat-avatar-1.6
+video	Comfy-Org/LongCat-Video-Avatar	text_encoders/umt5_xxl_int8_convrot.safetensors	umt5_xxl_int8_convrot.safetensors	text_encoders	longcat-avatar-1.6
+video	Comfy-Org/LongCat-Video-Avatar	vae/wan_2.1_vae.safetensors	wan_2.1_vae.safetensors	vae	longcat-avatar-1.6
+
 # --- Music: YuE2 (~3.7 GB) ---------------------------------------------------
 music	Comfy-Org/YuE2	checkpoints/yue2_3b_int8_convrot.safetensors	yue2_3b_int8_convrot.safetensors	checkpoints	yue2
 
