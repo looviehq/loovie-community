@@ -1,0 +1,129 @@
+{
+  "10": {
+    "inputs": { "aspect_ratio": "1:1", "seed": -1, "resolution": "2K" },
+    "class_type": "LoovieSettings",
+    "_meta": { "title": "Loovie Settings" }
+  },
+  "11": {
+    "inputs": { "prompt": "", "negative_prompt": "" },
+    "class_type": "LoovieTextInput",
+    "_meta": { "title": "Loovie Text Input" }
+  },
+  "12": {
+    "inputs": {
+      "width": ["10", 0],
+      "height": ["10", 1],
+      "latent_type": "h3image",
+      "mask_url": "",
+      "image_url_1": "",
+      "image_url_2": "",
+      "image_url_3": "",
+      "image_url_4": "",
+      "image_url_5": "",
+      "image_url_6": "",
+      "image_url_7": "",
+      "image_url_8": ""
+    },
+    "class_type": "LoovieImageInput",
+    "_meta": { "title": "Loovie Image Input (edit + references)" }
+  },
+  "20": {
+    "inputs": {
+      "unet_name": "p-h3-image_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": { "title": "Load P-Image-OSS (INT8)" }
+  },
+  "21": {
+    "inputs": {
+      "clip_name": "p-h3-image_text_encoder_int8_convrot.safetensors",
+      "type": "minimax",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": { "title": "Load P-Image-OSS Text Encoder (INT8)" }
+  },
+  "22": {
+    "inputs": {
+      "vae_name": "p-h3-image_vae_int8_convrot.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": { "title": "Load P-Image-OSS VAE (INT8)" }
+  },
+  "23": {
+    "inputs": {
+      "model": ["20", 0],
+      "shift_video": 1.0,
+      "shift_audio": 1.0
+    },
+    "class_type": "MiniMaxH3SigmaShift",
+    "_meta": { "title": "ModelSamplingMiniMaxH3 (1.0 / 1.0)" }
+  },
+  "30": {
+    "inputs": {
+      "clip": ["21", 0],
+      "vae": ["22", 0],
+      "prompt": ["11", 0],
+      "width": ["10", 0],
+      "height": ["10", 1],
+      "images.image_1": ["12", 5],
+      "images.image_2": ["12", 7],
+      "images.image_3": ["12", 9],
+      "images.image_4": ["12", 11],
+      "images.image_5": ["12", 13],
+      "images.image_6": ["12", 15],
+      "images.image_7": ["12", 17],
+      "images.image_8": ["12", 19]
+    },
+    "class_type": "PH3ImageConditioning",
+    "_meta": { "title": "p-h3-image Conditioning (edit + references)" }
+  },
+  "50": {
+    "inputs": { "noise_seed": ["10", 2] },
+    "class_type": "RandomNoise",
+    "_meta": { "title": "Random Noise" }
+  },
+  "51": {
+    "inputs": { "sampler_name": "euler" },
+    "class_type": "KSamplerSelect",
+    "_meta": { "title": "Sampler Select (euler)" }
+  },
+  "52": {
+    "inputs": { "sigmas": "1.0, 0.984753, 0.967905, 0.951688, 0.925372, 0.881923, 0.810083, 0.528718, 0.0" },
+    "class_type": "ManualSigmas",
+    "_meta": { "title": "P-Image-OSS Sigmas (8 steps)" }
+  },
+  "53": {
+    "inputs": {
+      "model": ["23", 0],
+      "conditioning": ["30", 0]
+    },
+    "class_type": "BasicGuider",
+    "_meta": { "title": "Basic Guider (cfg 1)" }
+  },
+  "54": {
+    "inputs": {
+      "noise": ["50", 0],
+      "guider": ["53", 0],
+      "sampler": ["51", 0],
+      "sigmas": ["52", 0],
+      "latent_image": ["30", 1]
+    },
+    "class_type": "SamplerCustomAdvanced",
+    "_meta": { "title": "Sampler (Advanced)" }
+  },
+  "33": {
+    "inputs": { "samples": ["54", 0], "vae": ["22", 0] },
+    "class_type": "VAEDecode",
+    "_meta": { "title": "VAE Decode" }
+  },
+  "34": {
+    "inputs": {
+      "filename_prefix": "loovie/p-image-oss_i2i_int8",
+      "images": ["33", 0]
+    },
+    "class_type": "SaveImage",
+    "_meta": { "title": "Save Image" }
+  }
+}

@@ -197,6 +197,50 @@ def test_pika_hd_is_a_variant_with_the_full_recipe_set() -> None:
     assert pika.workflows[("ref2v", "hd")] == "pika-flex-ref2v-hd"
 
 
+def test_pika_codecopsd_is_a_ref2v_only_variant() -> None:
+    """CodecOPSD accelerates the reference encode; it is not a whole recipe set."""
+
+    models = available_models({}, [*H3_WORKFLOWS, "pika-flex-ref2v-codecopsd"])
+    pika = next(m for m in models if m.id == "pika-flex")
+    codecopsd = find_variant(pika, "codecopsd")
+    assert codecopsd.capabilities == ("ref2v",)
+    assert pika.workflows[("ref2v", "codecopsd")] == "pika-flex-ref2v-codecopsd"
+    assert ("t2v", "codecopsd") not in pika.workflows
+
+    _spec, variant, workflow = resolve_workflow(
+        models,
+        model_id="pika-flex",
+        mode="ref2v",
+        variant_id="codecopsd",
+        default_model_id="ltx-2.3",
+    )
+    assert variant.id == "codecopsd"
+    assert workflow == "pika-flex-ref2v-codecopsd"
+
+
+def test_pika_codecopsd_variants_are_ref2v_only() -> None:
+    models = available_models(
+        {},
+        [
+            *H3_WORKFLOWS,
+            "pika-flex-ref2v-codecopsd",
+            "pika-flex-ref2v-codecopsd-extra",
+            "pika-flex-ref2v-codecopsd-video",
+        ],
+    )
+    pika = next(m for m in models if m.id == "pika-flex")
+    for variant, workflow in (
+        ("codecopsd", "pika-flex-ref2v-codecopsd"),
+        ("codecopsd-extra", "pika-flex-ref2v-codecopsd-extra"),
+        ("codecopsd-video", "pika-flex-ref2v-codecopsd-video"),
+    ):
+        assert find_variant(pika, variant).capabilities == ("ref2v",)
+        assert pika.workflows[("ref2v", variant)] == workflow
+        assert ("t2v", variant) not in pika.workflows
+
+    assert find_variant(pika, "codecopsd-video").draft is True
+
+
 def test_resolve_workflow_by_model_and_variant() -> None:
     models = _models()
     spec, variant, workflow = resolve_workflow(

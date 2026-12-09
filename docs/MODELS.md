@@ -15,6 +15,8 @@ follow carry the detail and the links.
 | FLUX.2 Klein (4B) | image | Black Forest Labs FLUX.2 Klein | yes | Read the FLUX.2 terms before selling outputs. |
 | Qwen-3 4B encoder (FLUX.2) | image (encoder) | Apache-2.0 (Qwen) | yes (via FLUX.2 repo) | Redistributed inside the gated FLUX.2 repo. |
 | Qwen-Image 2.1 | image | Apache-2.0 | no | Permissive; keep the notice. |
+| Qwen-Image 2.1 DWD head (Pruna) | image (accelerator) | Qwen Research License | no | **Research/non-commercial**; the base Qwen checkpoint is Apache-2.0 but this head is not. |
+| P-Image-OSS (Pruna H3 image) | image | MiniMax H3 Community License | no | Territory-limited (not EU/UK/KR/US); outputs must show "Powered by MiniMax H3". |
 | FLUX 3 Image Klein | image | FLUX Kommunity License | yes | Community licence with its own commercial terms; read it. |
 | Krea 2 | image | Krea AI Community License | yes | Commercial use allowed under the community terms. |
 | MiniMax H3 Image | image | MiniMax H3 Image Community License | no | **Territory-limited** (not EU/UK/KR/US). Hosted service to third parties or >$1M revenue needs MiniMax's written authorization. |
@@ -22,6 +24,7 @@ follow carry the detail and the links.
 | LTX-2.3 (22B) | video | Lightricks LTX community licence | no | Commercial restrictions depend on the variant; read the terms. |
 | LTX-2.5 (22B) | video | LTX-2.x Community License | yes | Free under $10M annual revenue; paid licence above that. |
 | Pika H3 Flex (+ HD) | video | MiniMax H3 Community License + Pika adapters | yes (adapters) | Territory-limited (not EU/UK/KR/US) and commercial conditions; read it. |
+| CodecOPSD H3 Ref2VA (LoRA) | video (accelerator) | CodecOPSD research licence + MiniMax H3 Community License | no | **Code is research-only**; commercial use needs a licence from the CodecOPSD authors. The LoRA is an H3 derivative, so the territory limits apply too. |
 | HyperFlow H3 Flash | video | MiniMax H3 Community License | no | Same territory and commercial conditions as H3. |
 | Gemma-3 12B encoder (LTX-2.3) | video (encoder) | Google Gemma Terms of Use | yes | Gemma acceptable-use policy applies. |
 | RealESRGAN x2plus | video (upscaler) | BSD-3-Clause | no | Permissive. |
@@ -69,6 +72,29 @@ The downloader skips files that are already present, so it is safe to re-run aft
 - **Modes:** t2i, i2i, up to 10 references.
 - **Planning VRAM:** 12 GB minimum, 24 GB recommended for 2K/reference work.
 - **ComfyUI:** native since 0.37.0.
+
+### Qwen-Image 2.1 DWD (Pruna, decoder-free last step)
+
+- **Purpose:** the `dwd` variant of `qwen-image-2.1`. Steps 1-7 run the stock
+  Turbo model; the last step runs a 1.95 GB head that writes pixels directly,
+  so the VAE decode is skipped. It is a small speed-up (~1.1x) but a large
+  activation-memory cut: 7.06 GB -> 0.69 GB at 1024² and 28.2 GB -> 2.7 GB at
+  2048² in the reference benchmark.
+- **Paper / code:** *Decoding Without a Decoder* (Chen et al.,
+  [arXiv 2611.22287](https://arxiv.org/abs/2611.22287)) via
+  [`PrunaAI/P-Q-Image-2.1-DWD-Comfy`](https://huggingface.co/PrunaAI/P-Q-Image-2.1-DWD-Comfy).
+- **Licence:** the DWD head is under the **Qwen Research License** (review its
+  use restrictions; it is not the Apache-2.0 of the base checkpoint). The
+  `pruna_dwd` node and workflows are Apache-2.0.
+- **Files:** `p_q_image_2.1_dwd_comfyui_bf16.safetensors` in `models/dwd/`,
+  plus the `qwen-image-2.1` Turbo checkpoint, `qwen3vl_8b` text encoder and
+  (editing only) the Qwen VAE.
+- **Recipe:** 8-step Turbo `ManualSigmas`, `SplitSigmas` at step 7, `euler`,
+  `cfg 1`, no negative prompt. The head only works with that last sigma; keep
+  the schedule.
+- **ComfyUI:** needs **0.46.0** or newer and the `pruna_dwd` custom node (copy
+  the repo's `pruna_dwd/` into `custom_nodes/`; no extra packages). Shipped
+  graphs: `qwen_image_2_1_t2i_dwd.json` and `qwen_image_2_1_i2i_dwd.json`.
 
 ### FLUX 3 Image Klein (5.6B)
 
@@ -141,6 +167,33 @@ The downloader skips files that are already present, so it is safe to re-run aft
   so the edit lane samples the conditioning node's latent instead of an encoded
   copy of the first picture.
 
+### P-Image-OSS (Pruna's H3 image)
+
+- **Purpose:** Pruna's optimized MiniMax H3 image model. 8-step text-to-image
+  and editing with up to 8 pictures, no CFG, INT8 weights, native ComfyUI nodes
+  (no custom node). The smallest set is a 20 GB download / 21 GB peak VRAM at
+  8 MP, against 143 GB of H3 weights.
+- **HuggingFace:** [`PrunaAI/P-Image-OSS-Comfy`](https://huggingface.co/PrunaAI/P-Image-OSS-Comfy).
+- **Licence:** **MiniMax H3 Community License**, including the territory limits
+  (not EU/UK/South Korea/US without authorization) and the requirement that
+  products built on it show **"Powered by MiniMax H3"**. The Qwen3-VL-4B text
+  encoder parts and the prompt upsampler are Apache-2.0.
+- **Files (INT8 set):** `p-h3-image_int8_convrot.safetensors` (~21.2 GB),
+  `p-h3-image_text_encoder_int8_convrot.safetensors` (~5.1 GB),
+  `p-h3-image_vae_int8_convrot.safetensors` (~3.1 GB). The optional prompt
+  upsampler (`p-h3-image_prompt_upsampler_*`, 6.7-19.3 GB) is **not** wired by
+  the shipped graphs; P-Image is sensitive to prompting, so a detailed prompt
+  helps.
+- **Modes:** t2i and i2i (`image_1` is the picture to edit, up to 7 more
+  references), 2K/4K cells, 8 steps, no negative prompt.
+- **Planning VRAM:** ~31 GB at 8 MP for the INT8 set; 48 GB recommended for
+  headroom. Loovie's 2K cell is 4 MP and 4K is 16 MP, so pick 2K for edits and
+  4K only if memory allows.
+- **ComfyUI:** native from 0.45.0 (`PH3ImageConditioning`,
+  `MiniMaxH3SigmaShift`). Shipped graphs: `p-image-oss_t2i_int8.json` and
+  `p-image-oss_i2i_int8.json`.
+- **Download:** `LOOVIE_KIND=images LOOVIE_MODELS=p-image-oss bash docker/download_models.sh`.
+
 ## Video generation (single-shot)
 
 ### LTX-2.3 22B (legacy, fast + pro)
@@ -208,6 +261,55 @@ The downloader skips files that are already present, so it is safe to re-run aft
   `Comfy-Org/MiniMax-H3`; the turbo/HD adapters come from
   `Pika-Labs/Pika-H3-Flex-Turbo-LoRA`.
 
+### CodecOPSD H3 Ref2VA (Pika H3 Flex acceleration)
+
+- **Purpose:** reference-to-video acceleration for `pika-flex`. CodecOPSD
+  prunes redundant condition tokens with an H.264 pass and adapts the model to
+  the pruned pattern with a small LoRA, for roughly 1.9x faster denoising on
+  average and up to 8.4x with many references. See
+  [`H3-ACCELERATIONS.md`](H3-ACCELERATIONS.md) for the method and numbers.
+- **HuggingFace:** [`HikariDawn/CodecOPSD-H3-Ref2VA`](https://huggingface.co/HikariDawn/CodecOPSD-H3-Ref2VA)
+  (LoRA) + `Comfy-Org/MiniMax-H3` (INT8 convrot Ref2VA checkpoint, shared text
+  encoder and VAEs).
+- **Licence:** the **CodecOPSD code is research-only**; commercial use needs a
+  licence from its authors. The LoRA weights and the INT8 checkpoint are
+  MiniMax H3 derivatives under the **MiniMax H3 Community License**, including
+  its territory limits (not EU/UK/South Korea/US without authorization). Read
+  both before selling outputs.
+- **Files:** `minimax_h3_ref2va_pruned_int8_convrot.safetensors` (~21 GB),
+  `codecopsd_minimax_h3_ref2va.safetensors` (~2.6 GB), plus the shared
+  `qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors`,
+  `minimax_h3_video_vae_fp16.safetensors` and
+  `minimax_h3_audio_vae_fp32.safetensors` already pulled by `pika-flex`.
+- **Modes:** reference-to-video only (up to 9 images, 3 videos, 3 audio clips).
+  Same 384p / 480p / 540p / 768p, 5-15 s, 24 fps, `17n + 5` frames, with audio.
+- **Variants:**
+  - **CodecOPSD** (standard): Pika 6-step adapter plus CodecOPSD LoRA, codec
+    pruning `default` (adaptive drop), VLM drop on, references sized as
+    CodecOPSD trained. Graph `pika-flex-ref2v-codecopsd.json`.
+  - **CodecOPSD Extra:** the standard graph plus **TAEH3** reference encode,
+    **Sol-H3-VAE** decode, **Sol-Attn** block-sparse attention and
+    **SageAttention** (when the `sageattention` package is installed), with an
+    `lcm` sampler on the 6-step CodecOPSD sigmas and the fast GPU save. Graph
+    `pika-flex-ref2v-codecopsd-extra.json`.
+  - **CodecOPSD Video:** the standard graph with **priority pruning at 90 %**
+    for reference videos, the setting behind the website's 8.4-8.9x demos.
+    Fastest, but more drift; meant for drafting. Graph
+    `pika-flex-ref2v-codecopsd-video.json`.
+- **Planning VRAM:** same as `pika-flex`, 24 GB minimum / 32 GB recommended;
+  token pruning lowers activation memory, so a reference-heavy request may fit
+  where the stock graph would not.
+- **Download:** `LOOVIE_KIND=videos LOOVIE_MODELS=pika-flex bash docker/download_models.sh`.
+  Extra adds `taeh3.safetensors` (23 MB, `vae_approx/`, from `Kijai/MiniMax-H3-TAE`)
+  and `minimax_h3_sol_vae_fp16.safetensors` (~3.6 GB, `vae/`).
+- **ComfyUI:** requires the
+  [`ComfyUI-CodecOPSD`](https://github.com/Kiteretsu77/CodecOPSD) custom-node
+  pack in `custom_nodes/` (copy `CodecOPSD/comfyui` there and install its
+  `requirements.txt`). Without the pack, the CodecOPSD variants fail with an
+  install hint while every other workflow keeps loading. Extra's Sol-Attn and
+  SageAttention fall back to dense attention when the kernel/package is absent;
+  install `sageattention` for the full speed-up.
+
 ### HyperFlow H3 Flash (MiniMax H3 distill)
 
 - **HuggingFace:** [`VideoRebirthAI/hyperflow-h3-flash`](https://huggingface.co/VideoRebirthAI/hyperflow-h3-flash)
@@ -241,8 +343,9 @@ The downloader skips files that are already present, so it is safe to re-run aft
   (`HyperFlowGGUFLoader` + `HyperFlowSigmas`). The shipped
   `hyperflow-h3-flash-{t2v,i2v,fl2v,ref2v}-{fast,flash,hq}.json` graphs use
   the same `Loovie*` nodes as the Pika H3 workflows. Requires ComfyUI >= 0.43.0;
-  the repo's Docker/quickstart pin is now `v0.45.0`, which covers both H3
-  families (0.45.0 is the floor for MiniMax H3 Image).
+  the repo's Docker/quickstart pin is now `v0.46.4`, which covers both H3
+  families (0.45.0 is the floor for MiniMax H3 Image) and Pruna's Qwen DWD
+  nodes (0.46 floor).
 
 ### Gemma-3 12B text encoder (fp8 scaled)
 

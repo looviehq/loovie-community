@@ -34,8 +34,11 @@ MODEL_FILE_INPUTS: dict[str, tuple[str, ...]] = {
     "clip_name1": ("text_encoders", "clip", "clip_gguf"),
     "clip_name2": ("text_encoders", "clip", "clip_gguf"),
     "clip_name3": ("text_encoders", "clip", "clip_gguf"),
-    "vae_name": ("vae",),
+    # `VAELoader` also lists video TAEs from `vae_approx` (TAEH3, TAEHV, ...).
+    "vae_name": ("vae", "vae_approx"),
     "lora_name": ("loras",),
+    # Pruna's DWD heads (decoder-free last step), from ComfyUI/models/dwd/.
+    "dwd_name": ("dwd",),
     "control_net_name": ("controlnet",),
     "style_model_name": ("style_models",),
     "upscale_model_name": ("upscale_models",),

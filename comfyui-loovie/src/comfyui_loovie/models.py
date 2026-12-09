@@ -351,6 +351,27 @@ def _pika() -> ModelSpec:
             "HD",
             "8-step HD recipe, including reference-to-video.",
         ),
+        VariantSpec(
+            "codecopsd",
+            "CodecOPSD",
+            "Reference-to-video with codec-pruned condition tokens; "
+            "needs the ComfyUI-CodecOPSD custom node.",
+            capabilities=("ref2v",),
+        ),
+        VariantSpec(
+            "codecopsd-extra",
+            "CodecOPSD Extra",
+            "CodecOPSD plus TAEH3 encode, Sol-H3-VAE decode, Sol-Attn and "
+            "SageAttention; needs the ComfyUI-CodecOPSD custom node.",
+            capabilities=("ref2v",),
+        ),
+        VariantSpec(
+            "codecopsd-video",
+            "CodecOPSD Video",
+            "Priority pruning at 90% for reference videos; fastest, more drift.",
+            capabilities=("ref2v",),
+            draft=True,
+        ),
     )
     modes = ("t2v", "i2v", "fl2v", "ref2v")
     workflows: dict[tuple[str, str], str] = {}
@@ -499,10 +520,16 @@ CATALOG: tuple[ModelSpec, ...] = (
         variants=(
             VariantSpec("turbo", "Turbo", "8-step distilled.", default=True),
             VariantSpec("base", "Base", "Full 25-step recipe."),
+            VariantSpec(
+                "dwd",
+                "Turbo + DWD",
+                "Turbo with a decoder-free last step (no VAE decode); needs the "
+                "Pruna DWD node pack and ComfyUI 0.46+.",
+            ),
         ),
         workflows=_grid(
             ("t2i", "i2i"),
-            ("turbo", "base"),
+            ("turbo", "base", "dwd"),
             "qwen-image-2-1-{mode}-{variant}",
         ),
         resolutions=("1K", "2K"),
@@ -589,6 +616,42 @@ CATALOG: tuple[ModelSpec, ...] = (
         vram_gb=36,
         recommended_vram_gb=64,
         residency_group="h3-image",
+        min_comfyui="0.45.0",
+        resolution_scales_canvas=True,
+    ),
+    ModelSpec(
+        id="p-image-oss",
+        modality="image",
+        label="P-Image-OSS (Pruna)",
+        description=(
+            "Pruna's optimized MiniMax H3 image model: 8-step text-to-image and "
+            "editing at up to 8 references, INT8 weights with native ComfyUI nodes."
+        ),
+        capabilities=("t2i", "i2i"),
+        variants=(
+            VariantSpec(
+                "int8",
+                "INT8",
+                "INT8 weights, 8-step schedule, no CFG.",
+                default=True,
+            ),
+        ),
+        workflows={
+            ("t2i", "int8"): "p-image-oss-t2i-int8",
+            ("i2i", "int8"): "p-image-oss-i2i-int8",
+        },
+        # The model renders best at 8 MP; 4 MP is the edit floor. The app's
+        # 1K/2K/4K areas map to 1/4/16 MP, so advertise the two useful cells.
+        resolutions=("2K", "4K"),
+        aspect_ratios=("auto", "1:1", "4:3", "3:4", "3:2", "2:3", "16:9", "9:16"),
+        # image_1 is the picture to edit; up to seven further references.
+        reference_count=8,
+        supports_negative_prompt=False,
+        prompt_char_limit=6000,
+        reference_dialect="minimax-h3",
+        vram_gb=32,
+        recommended_vram_gb=48,
+        residency_group="p-image-oss",
         min_comfyui="0.45.0",
         resolution_scales_canvas=True,
     ),

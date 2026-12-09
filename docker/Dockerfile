@@ -16,10 +16,12 @@ ARG UBUNTU_VERSION=22.04
 # ---- Stage 1: builder ----------------------------------------------------
 FROM nvidia/cuda:${CUDA_VERSION}-cudnn-runtime-ubuntu${UBUNTU_VERSION} AS builder
 
-ARG COMFYUI_REF=v0.45.0
+ARG COMFYUI_REF=v0.46.4
 ARG COMFYUI_LTX_REF=220e1d45aa0469f518e982102fca4dca92a61862
 ARG COMFYUI_GGUF_REF=6ea2651e7df66d7585f6ffee804b20e92fb38b8a
 ARG COMFYUI_HYPERFLOW_REF=20a22ab2b075f3c948eb5dba62637ff89fc0f363
+ARG CODECOPSD_REF=bae7954c77f23c68a7d07f569b9525136d8341bb
+ARG PRUNA_DWD_REF=7803e78f9e3ece36d10605d569aea937be193905
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
@@ -73,6 +75,27 @@ RUN git clone https://github.com/Video-Rebirth/ComfyUI-HyperFlow-Flash.git \
         /opt/comfyui/custom_nodes/ComfyUI-HyperFlow-Flash \
     && git -C /opt/comfyui/custom_nodes/ComfyUI-HyperFlow-Flash checkout "${COMFYUI_HYPERFLOW_REF}" \
     && pip install -r /opt/comfyui/custom_nodes/ComfyUI-HyperFlow-Flash/requirements.txt
+
+# Install the CodecOPSD nodes for the Pika H3 Flex ref2v accel variant
+# (`CodecOPSDRef2VAEncode` + `CodecOPSDLoRA`). Only the `comfyui/` subfolder is
+# the ComfyUI pack; the repo root pins its own PyTorch, so it must not be
+# pip-installed into ComfyUI. `requirements.txt` adds the codec reader wheel and
+# pins imageio-ffmpeg 0.7.0, which codec pruning depends on.
+RUN git clone https://github.com/Kiteretsu77/CodecOPSD.git /tmp/CodecOPSD \
+    && git -C /tmp/CodecOPSD checkout "${CODECOPSD_REF}" \
+    && cp -r /tmp/CodecOPSD/comfyui /opt/comfyui/custom_nodes/ComfyUI-CodecOPSD \
+    && pip install -r /opt/comfyui/custom_nodes/ComfyUI-CodecOPSD/requirements.txt \
+    && rm -rf /tmp/CodecOPSD
+
+# Install Pruna's DWD nodes (`PrunaLoadDWDHead` + `PrunaDWDDecode`) for the
+# Qwen-Image 2.1 DWD variant. The node pack lives in the Hugging Face model
+# repo, not on GitHub, and needs no extra Python packages. It requires ComfyUI
+# 0.46+, which is why the pin above is v0.46.4.
+RUN git clone https://huggingface.co/PrunaAI/P-Q-Image-2.1-DWD-Comfy /tmp/pruna-dwd \
+    && git -C /tmp/pruna-dwd checkout "${PRUNA_DWD_REF}" \
+    && mkdir -p /opt/comfyui/custom_nodes/pruna_dwd \
+    && cp -r /tmp/pruna-dwd/pruna_dwd/. /opt/comfyui/custom_nodes/pruna_dwd/ \
+    && rm -rf /tmp/pruna-dwd
 
 # Copy and install the Loovie reference implementation.
 # Build context root is the repo root; we copy comfyui-loovie/ into the

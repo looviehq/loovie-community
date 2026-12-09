@@ -26,11 +26,11 @@ open https://github.com/looviehq/loovie-community/blob/main/docs/30-runpod.md
 # B. Run on your own GPU using the reference workflows we ship.
 #    FLUX.2 Klein image works on 4090/5090; LTX 2.5 video on 5090; YuE2
 #    music on a 24 GB card. Pika H3 Flex works with the shipped ComfyUI graphs
-#    (official/turbo/HD; ~46 GB of shared base weights).
+#    (official/turbo/HD/CodecOPSD; ~74 GB of shared base weights).
 #    Pick only the models your card can hold (one large video model at a
 #    time on 24–32 GB):
 #      python loovie-community/comfyui-loovie/scripts/models.py recommend --vram 32
-git clone --branch v0.45.0 --depth 1 https://github.com/comfyanonymous/ComfyUI.git
+git clone --branch v0.46.4 --depth 1 https://github.com/comfyanonymous/ComfyUI.git
 cd ComfyUI && python3 -m venv .venv && source .venv/bin/activate
 pip install --extra-index-url https://download.pytorch.org/whl/cu124 torch torchvision torchaudio
 pip install -r requirements.txt
@@ -102,10 +102,12 @@ MOSS-Image still needs a graph. Each model needs its own weights on disk —
 See [`docs/80-adding-a-workflow.md`](docs/80-adding-a-workflow.md) for the
 recipe.
 
-> **ComfyUI 0.45.0.** The pinned ComfyUI ref (Docker and quickstart) is now
-> `v0.45.0`, which is what MiniMax H3 Image needs (`MiniMaxH3ImageConditioning`).
-> Every graph shipped here was validated against that release; if you pinned an
-> older ComfyUI yourself, H3 Image is the model that will fail to load.
+> **ComfyUI 0.46.4.** The pinned ComfyUI ref (Docker and quickstart) is now
+> `v0.46.4`: MiniMax H3 Image needs 0.45.0 (`MiniMaxH3ImageConditioning`) and
+> Pruna's DWD variant needs 0.46 (`PrunaLoadDWDHead` / `PrunaDWDDecode`).
+> Re-run `comfyui-loovie/scripts/validate_workflows.py` against the pinned
+> release before relying on a bump. A server older than 0.46 cannot run the DWD
+> variant; one older than 0.45 cannot load H3 Image.
 
 ### Multiple models on one server
 

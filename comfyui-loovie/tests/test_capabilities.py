@@ -218,6 +218,18 @@ def test_pika_h3_flex_workflows_advertise_all_shipped_modes() -> None:
     assert "maxReferenceVideos" not in hd
 
 
+def test_codecopsd_variant_advertises_ref2v_only() -> None:
+    manifest = build_capabilities_manifest(
+        [*PIKA_WORKFLOWS, "pika-flex-ref2v-codecopsd"],
+        version="test",
+        config=PIKA_CONFIG,
+    )
+    (flex,) = manifest["models"]["ss_videos"]
+    assert [v["id"] for v in flex["variants"]] == ["official", "turbo", "hd", "codecopsd"]
+    codecopsd = next(v for v in flex["variants"] if v["id"] == "codecopsd")
+    assert codecopsd["capabilities"] == ["ref2v"]
+
+
 def test_stable_audio_3_yields_sfx_model_and_no_v1_view() -> None:
     manifest = build_capabilities_manifest(["stable-audio-3-t2s-small"], version="test")
     assert "music" not in manifest
@@ -358,6 +370,7 @@ def test_repo_config_advertises_the_shipped_models() -> None:
         "flux-3-klein",
         "krea-2",
         "minimax-h3-image",
+        "p-image-oss",
     ]
     assert [m["id"] for m in manifest["models"]["ss_videos"]] == [
         "ltx-2.5",
