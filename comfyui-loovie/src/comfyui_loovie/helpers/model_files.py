@@ -39,6 +39,8 @@ MODEL_FILE_INPUTS: dict[str, tuple[str, ...]] = {
     "lora_name": ("loras",),
     # Pruna's DWD heads (decoder-free last step), from ComfyUI/models/dwd/.
     "dwd_name": ("dwd",),
+    # Whisper / audio encoders for LongCat Avatar.
+    "audio_encoder_name": ("audio_encoders",),
     "control_net_name": ("controlnet",),
     "style_model_name": ("style_models",),
     "upscale_model_name": ("upscale_models",),

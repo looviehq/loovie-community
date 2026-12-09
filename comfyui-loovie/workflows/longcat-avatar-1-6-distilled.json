@@ -1,0 +1,107 @@
+{
+  "10": {
+    "class_type": "LoovieTextInput",
+    "inputs": { "prompt": "", "negative_prompt": "" }
+  },
+  "11": {
+    "class_type": "LoovieVideoSettings",
+    "inputs": {
+      "width": 864,
+      "height": 480,
+      "num_frames": 124,
+      "fps": 25,
+      "audio_frames": 124,
+      "audio_fps": 25,
+      "with_audio": true,
+      "seed": -1
+    }
+  },
+  "12": {
+    "class_type": "LoovieImageInput",
+    "inputs": {
+      "width": 864,
+      "height": 480,
+      "latent_type": "sd3",
+      "image_url_1": ""
+    }
+  },
+  "13": {
+    "class_type": "LoovieAudioInput",
+    "inputs": { "audio_url_1": "" }
+  },
+  "20": {
+    "class_type": "LongCatAvatarModelLoader",
+    "inputs": {
+      "unet_name": "longcat_video_avatar_1.6_int8_convrot.safetensors"
+    }
+  },
+  "21": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "umt5_xxl_int8_convrot.safetensors",
+      "type": "wan",
+      "device": "default"
+    }
+  },
+  "22": {
+    "class_type": "VAELoader",
+    "inputs": { "vae_name": "wan_2.1_vae.safetensors" }
+  },
+  "23": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": ["10", 0],
+      "clip": ["21", 0]
+    }
+  },
+  "24": {
+    "class_type": "AudioEncoderLoader",
+    "inputs": {
+      "audio_encoder_name": "whisper_large_v3_encoder_fp16.safetensors"
+    }
+  },
+  "30": {
+    "class_type": "LoovieAvatarAudio",
+    "inputs": {
+      "audios": ["13", 0],
+      "audio_count": ["13", 1]
+    }
+  },
+  "31": {
+    "class_type": "LongCatAvatarAudioEncode",
+    "inputs": {
+      "audio_encoder": ["24", 0],
+      "audio": ["30", 0]
+    }
+  },
+  "32": {
+    "class_type": "LongCatAvatarVideo",
+    "inputs": {
+      "model": ["20", 0],
+      "positive": ["23", 0],
+      "vae": ["22", 0],
+      "audio_features": ["31", 0],
+      "audio": ["30", 0],
+      "dmd_lora": "longcat_video_avatar_1.6_dmd_lora_bf16.safetensors",
+      "opsd_lora": "longcat_video_avatar_1.6_opsd_lora_bf16.safetensors",
+      "seed": ["11", 7],
+      "width": ["11", 0],
+      "height": ["11", 1],
+      "start_image": ["12", 0],
+      "max_segments": 0,
+      "sampler_name": "euler",
+      "mix_steps": 4,
+      "mix_alpha": 1.0,
+      "ref_img_index": 10,
+      "encoder": "auto"
+    }
+  },
+  "40": {
+    "class_type": "SaveVideo",
+    "inputs": {
+      "video": ["32", 0],
+      "filename_prefix": "loovie/longcat-avatar-1-6_distilled",
+      "format": "mp4"
+    }
+  }
+}

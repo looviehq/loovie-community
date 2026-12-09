@@ -376,6 +376,7 @@ def test_repo_config_advertises_the_shipped_models() -> None:
         "ltx-2.5",
         "pika-flex",
         "hyperflow-h3-flash",
+        "longcat-avatar-1.6",
     ]
     assert [m["id"] for m in manifest["models"]["music"]] == ["yue2"]
     assert [m["id"] for m in manifest["models"]["sfx"]] == ["stable-audio-3"]
@@ -401,6 +402,15 @@ def test_manifest_conforms_to_openapi_capabilities_schema(
     capabilities_validator: Draft202012Validator,
 ) -> None:
     manifest = build_capabilities_manifest(ALL_WORKFLOWS, version="0.1.0")
+    _validate(manifest, capabilities_validator)
+
+
+def test_longcat_avatar_manifest_conforms_to_openapi_schema(
+    capabilities_validator: Draft202012Validator,
+) -> None:
+    """The audio-driven model still needs a non-empty duration list."""
+
+    manifest = build_capabilities_manifest(["longcat-avatar-1-6-distilled"], version="test")
     _validate(manifest, capabilities_validator)
 
 

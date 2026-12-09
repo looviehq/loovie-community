@@ -25,6 +25,7 @@ follow carry the detail and the links.
 | LTX-2.5 (22B) | video | LTX-2.x Community License | yes | Free under $10M annual revenue; paid licence above that. |
 | Pika H3 Flex (+ HD) | video | MiniMax H3 Community License + Pika adapters | yes (adapters) | Territory-limited (not EU/UK/KR/US) and commercial conditions; read it. |
 | CodecOPSD H3 Ref2VA (LoRA) | video (accelerator) | CodecOPSD research licence + MiniMax H3 Community License | no | **Code is research-only**; commercial use needs a licence from the CodecOPSD authors. The LoRA is an H3 derivative, so the territory limits apply too. |
+| LongCat Video Avatar 1.6 | video | MIT (weights) | no | Permissive; keep the notice. |
 | HyperFlow H3 Flash | video | MiniMax H3 Community License | no | Same territory and commercial conditions as H3. |
 | Gemma-3 12B encoder (LTX-2.3) | video (encoder) | Google Gemma Terms of Use | yes | Gemma acceptable-use policy applies. |
 | RealESRGAN x2plus | video (upscaler) | BSD-3-Clause | no | Permissive. |
@@ -309,6 +310,42 @@ The downloader skips files that are already present, so it is safe to re-run aft
   install hint while every other workflow keeps loading. Extra's Sol-Attn and
   SageAttention fall back to dense attention when the kernel/package is absent;
   install `sageattention` for the full speed-up.
+
+### LongCat Video Avatar 1.6 (Meituan)
+
+- **Purpose:** audio-driven talking video. One start picture plus one clean
+  speech clip produce a lip-synced video **as long as the speech**; the speech
+  is muxed into the mp4. There is also a no-picture mode upstream, but the
+  reference graph always takes the start picture.
+- **HuggingFace:** [`PedroMarinhoDev/LongCat-Video-Avatar-1.6-ComfyUI`](https://huggingface.co/PedroMarinhoDev/LongCat-Video-Avatar-1.6-ComfyUI)
+  (INT8 transformer, DMD + OPSD LoRAs, Whisper encoder) + `Comfy-Org/LongCat-Video-Avatar`
+  (UMT5 XXL text encoder, Wan 2.1 VAE). Upstream:
+  [`meituan-longcat/LongCat-Video-Avatar-1.6`](https://huggingface.co/meituan-longcat/LongCat-Video-Avatar-1.6).
+- **Licence:** MIT for the weights per the ComfyUI repack. The upstream release
+  may add its own terms; read its model card before commercial use.
+- **Files:** `longcat_video_avatar_1.6_int8_convrot.safetensors` (~15 GB),
+  `longcat_video_avatar_1.6_{dmd,opsd}_lora_bf16.safetensors` (~1.6 GB each),
+  `whisper_large_v3_encoder_fp16.safetensors` (~1.2 GB),
+  `umt5_xxl_int8_convrot.safetensors` (~5.3 GB) and `wan_2.1_vae.safetensors`
+  (~0.24 GB). Wan 2.1 UMT5/VAE files you already have are byte-identical.
+- **Modes:** reference-to-video only (`ref2v`): one reference picture (the
+  person) and one reference audio (the speech). The graph ignores the request's
+  duration; the speech length decides the clip length.
+- **Duration:** the manifest advertises a nominal **4-30 s** window because the
+  contract requires a non-empty list. The floor is one 93-frame (3.72 s)
+  segment; 30 s is about ten segments at 480p, which fits the 30-minute task
+  budget on the reference GPU. Longer speech still renders segment by segment,
+  but can outrun that timeout.
+- **Recipe:** distilled 8 steps with the DMD + OPSD LoRA mix, cfg 1, `euler`,
+  25 fps, 93-frame segments that each continue from the last 13 frames.
+- **Planning VRAM:** 16 GB minimum, 24 GB recommended for 480p. Long videos
+  stream segment by segment, so length costs disk rather than RAM.
+- **Download:** `LOOVIE_KIND=videos LOOVIE_MODELS=longcat-avatar-1.6 bash docker/download_models.sh`.
+- **ComfyUI:** requires the
+  [`ComfyUI-LongCat-Avatar`](https://github.com/PedroMarinhoDev/ComfyUI-LongCat-Avatar)
+  custom-node pack (no extra Python packages) and ComfyUI 0.44+ with
+  `AudioEncoderLoader`. The shipped graph is
+  `longcat-avatar-1-6-distilled.json`.
 
 ### HyperFlow H3 Flash (MiniMax H3 distill)
 
