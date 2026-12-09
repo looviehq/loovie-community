@@ -156,7 +156,30 @@ The script prints the resolved path and source at startup, for example:
 - `music`: YuE2, Stable Audio 3 and the shared text encoder (~7 GB). This also covers sound effects.
 - `all`: every row (~378 GB).
 
-Pick the smallest set you need. Add `LOOVIE_MODELS=` to limit a run to individual model ids, for example `LOOVIE_MODELS=hyperflow-h3-flash`. The downloader skips files that are already present, so it is safe to re-run after enabling another model. `/loovie/capabilities` reflects what is actually on disk.
+Pick the smallest set you need. Add `LOOVIE_MODELS=` to limit a run to individual model ids, for example `LOOVIE_MODELS=hyperflow-h3-flash`. The downloader skips files that are already present, so it is safe to re-run after enabling another model.
+
+`/loovie/capabilities` reflects the models **enabled in `config.yaml`**, not what happens to be on disk. A model you advertise but have not downloaded still shows in the app and only fails at request time with `BYO_MODEL_FILES_MISSING`, so keep the two in sync.
+
+#### Choose the models you support
+
+Two places in `comfyui-loovie/config.yaml` decide the surface:
+
+- **`models.enabled`** lists the model ids per modality. Remove an id and that model disappears from `/loovie/capabilities`; the app never offers it. `models.defaults` must point at an enabled model.
+- **`workflows:`** decides modes and variants. Every registered workflow is exposed; remove one entry (for example `pika-flex-ref2v-codecopsd-video`) to hide that variant while keeping the rest of the model.
+
+```yaml
+models:
+  enabled:
+    image: [flux-2-klein, qwen-image-2.1]
+    video: [ltx-2.5, longcat-avatar-1.6]
+    music: [yue2]
+  defaults:
+    image: flux-2-klein
+    video: ltx-2.5
+    music: yue2
+```
+
+Then fetch only those ids with `LOOVIE_MODELS=` (above), and install only the custom-node packs their workflows need (step 2). `python loovie-community/comfyui-loovie/scripts/models.py recommend --vram <GB>` prints what fits your card, including the new CodecOPSD/Pruna/LongCat variants.
 
 #### Command
 
