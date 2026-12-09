@@ -30,8 +30,10 @@ def test_longcat_avatar_is_an_audio_driven_ref2v_model() -> None:
     assert spec.max_reference_videos == 0
     assert spec.audio == "always"
     assert spec.workflows[("ref2v", "distilled")] == WORKFLOW
-    # Length follows the speech, so the request's duration list is empty.
-    assert spec.durations == ()
+    # The speech decides the length, but the contract requires a non-empty
+    # duration list: 4 s floor (one 93-frame segment) to 30 s nominal.
+    assert spec.durations[0] == 4
+    assert spec.durations[-1] == 30
 
 
 def test_graph_wires_image_audio_and_the_avatar_node() -> None:

@@ -331,6 +331,11 @@ The downloader skips files that are already present, so it is safe to re-run aft
 - **Modes:** reference-to-video only (`ref2v`): one reference picture (the
   person) and one reference audio (the speech). The graph ignores the request's
   duration; the speech length decides the clip length.
+- **Duration:** the manifest advertises a nominal **4-30 s** window because the
+  contract requires a non-empty list. The floor is one 93-frame (3.72 s)
+  segment; 30 s is about ten segments at 480p, which fits the 30-minute task
+  budget on the reference GPU. Longer speech still renders segment by segment,
+  but can outrun that timeout.
 - **Recipe:** distilled 8 steps with the DMD + OPSD LoRA mix, cfg 1, `euler`,
   25 fps, 93-frame segments that each continue from the last 13 frames.
 - **Planning VRAM:** 16 GB minimum, 24 GB recommended for 480p. Long videos

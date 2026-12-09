@@ -405,6 +405,15 @@ def test_manifest_conforms_to_openapi_capabilities_schema(
     _validate(manifest, capabilities_validator)
 
 
+def test_longcat_avatar_manifest_conforms_to_openapi_schema(
+    capabilities_validator: Draft202012Validator,
+) -> None:
+    """The audio-driven model still needs a non-empty duration list."""
+
+    manifest = build_capabilities_manifest(["longcat-avatar-1-6-distilled"], version="test")
+    _validate(manifest, capabilities_validator)
+
+
 def test_h3_manifest_conforms_to_openapi_schema(
     capabilities_validator: Draft202012Validator,
 ) -> None:

@@ -755,9 +755,14 @@ CATALOG: tuple[ModelSpec, ...] = (
         max_reference_audios=1,
         max_reference_videos=0,
         audio=AUDIO_ALWAYS,
-        # A natural prompt (no `<Picture n>` vocabulary); the length comes from
-        # the speech, so `durations` stays empty and the request's duration is
-        # ignored by the graph.
+        # The length comes from the speech, not from the request. The contract
+        # still requires a non-empty duration list, so advertise the nominal
+        # output window the reference hardware can finish inside the 30-minute
+        # task budget: one 93-frame (3.72 s) segment is the floor, and ~30 s is
+        # about ten segments at 480p.
+        durations=tuple(range(4, 31)),
+        # A natural prompt (no `<Picture n>` vocabulary); dialogue is carried by
+        # the speech clip, not by `<d>` blocks.
         reference_dialect="none",
         dialogue_syntax="none",
         supports_negative_prompt=False,
