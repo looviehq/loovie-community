@@ -93,9 +93,20 @@ The downloader skips files that are already present, so it is safe to re-run aft
 - **Recipe:** 8-step Turbo `ManualSigmas`, `SplitSigmas` at step 7, `euler`,
   `cfg 1`, no negative prompt. The head only works with that last sigma; keep
   the schedule.
-- **ComfyUI:** needs **0.46.0** or newer and the `pruna_dwd` custom node (copy
-  the repo's `pruna_dwd/` into `custom_nodes/`; no extra packages). Shipped
-  graphs: `qwen_image_2_1_t2i_dwd.json` and `qwen_image_2_1_i2i_dwd.json`.
+- **ComfyUI:** needs **0.46.0** or newer and the `pruna_dwd` custom node (no
+  extra packages). Shipped graphs: `qwen_image_2_1_t2i_dwd.json` and
+  `qwen_image_2_1_i2i_dwd.json`.
+- **Download:** `LOOVIE_KIND=images LOOVIE_MODELS=qwen-image-2.1 bash docker/download_models.sh`
+  fetches the Turbo base files and the DWD head into `models/dwd/`. For the
+  node pack:
+
+  ```sh
+  cd ComfyUI/custom_nodes
+  git clone https://huggingface.co/PrunaAI/P-Q-Image-2.1-DWD-Comfy /tmp/pruna-dwd
+  git -C /tmp/pruna-dwd checkout 7803e78f9e3ece36d10605d569aea937be193905
+  cp -r /tmp/pruna-dwd/pruna_dwd ./pruna_dwd
+  rm -rf /tmp/pruna-dwd
+  ```
 
 ### FLUX 3 Image Klein (5.6B)
 
@@ -305,11 +316,19 @@ The downloader skips files that are already present, so it is safe to re-run aft
   and `minimax_h3_sol_vae_fp16.safetensors` (~3.6 GB, `vae/`).
 - **ComfyUI:** requires the
   [`ComfyUI-CodecOPSD`](https://github.com/Kiteretsu77/CodecOPSD) custom-node
-  pack in `custom_nodes/` (copy `CodecOPSD/comfyui` there and install its
-  `requirements.txt`). Without the pack, the CodecOPSD variants fail with an
+  pack in `custom_nodes/`. Without the pack, the CodecOPSD variants fail with an
   install hint while every other workflow keeps loading. Extra's Sol-Attn and
   SageAttention fall back to dense attention when the kernel/package is absent;
   install `sageattention` for the full speed-up.
+
+  ```sh
+  cd ComfyUI/custom_nodes
+  git clone https://github.com/Kiteretsu77/CodecOPSD.git /tmp/CodecOPSD
+  git -C /tmp/CodecOPSD checkout bae7954c77f23c68a7d07f569b9525136d8341bb
+  cp -r /tmp/CodecOPSD/comfyui ComfyUI-CodecOPSD
+  pip install -r ComfyUI-CodecOPSD/requirements.txt
+  rm -rf /tmp/CodecOPSD
+  ```
 
 ### LongCat Video Avatar 1.6 (Meituan)
 
@@ -345,7 +364,13 @@ The downloader skips files that are already present, so it is safe to re-run aft
   [`ComfyUI-LongCat-Avatar`](https://github.com/PedroMarinhoDev/ComfyUI-LongCat-Avatar)
   custom-node pack (no extra Python packages) and ComfyUI 0.44+ with
   `AudioEncoderLoader`. The shipped graph is
-  `longcat-avatar-1-6-distilled.json`.
+  `longcat-avatar-1-6-distilled.json`. Install:
+
+  ```sh
+  cd ComfyUI/custom_nodes
+  git clone https://github.com/PedroMarinhoDev/ComfyUI-LongCat-Avatar.git
+  git -C ComfyUI-LongCat-Avatar checkout 31fbd2209aeaa4c81534a23266f635832336d211
+  ```
 
 ### HyperFlow H3 Flash (MiniMax H3 distill)
 

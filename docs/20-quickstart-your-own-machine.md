@@ -92,9 +92,31 @@ git -C ComfyUI-HyperFlow-Flash checkout 20a22ab2b075f3c948eb5dba62637ff89fc0f363
 pip install -r ComfyUI-HyperFlow-Flash/requirements.txt
 ```
 
+The acceleration variants need three more packs (same pins as the Docker image):
+
+```sh
+# Still in ComfyUI/custom_nodes
+# CodecOPSD: the Pika H3 Flex codecopsd, -extra and -video ref2v variants.
+git clone https://github.com/Kiteretsu77/CodecOPSD.git /tmp/CodecOPSD
+git -C /tmp/CodecOPSD checkout bae7954c77f23c68a7d07f569b9525136d8341bb
+cp -r /tmp/CodecOPSD/comfyui ComfyUI-CodecOPSD
+pip install -r ComfyUI-CodecOPSD/requirements.txt
+rm -rf /tmp/CodecOPSD
+
+# Pruna's DWD nodes: the Qwen-Image 2.1 `dwd` variant. No extra packages.
+git clone https://huggingface.co/PrunaAI/P-Q-Image-2.1-DWD-Comfy /tmp/pruna-dwd
+git -C /tmp/pruna-dwd checkout 7803e78f9e3ece36d10605d569aea937be193905
+cp -r /tmp/pruna-dwd/pruna_dwd ./pruna_dwd
+rm -rf /tmp/pruna-dwd
+
+# LongCat Video Avatar 1.6 (audio-driven talking video). No extra packages.
+git clone https://github.com/PedroMarinhoDev/ComfyUI-LongCat-Avatar.git
+git -C ComfyUI-LongCat-Avatar checkout 31fbd2209aeaa4c81534a23266f635832336d211
+```
+
 ### 3. Download the models
 
-Run the downloader from the **ComfyUI directory** (same place as steps 1–2). It reads [`docker/models.manifest`](../docker/models.manifest) and downloads the weights for the reference workflows you enable: FLUX.2 Klein, Qwen-Image 2.1, FLUX 3 Klein, Krea 2, MiniMax H3 Image, LTX 2.3 / 2.5, Pika H3 Flex / HD, HyperFlow H3 Flash, YuE2 and Stable Audio 3.
+Run the downloader from the **ComfyUI directory** (same place as steps 1–2). It reads [`docker/models.manifest`](../docker/models.manifest) and downloads the weights for the reference workflows you enable: FLUX.2 Klein, Qwen-Image 2.1 (Turbo + DWD head), FLUX 3 Klein, Krea 2, MiniMax H3 Image, P-Image-OSS, LTX 2.3 / 2.5, Pika H3 Flex / HD / CodecOPSD (standard, extra, video), HyperFlow H3 Flash, LongCat Video Avatar 1.6, YuE2 and Stable Audio 3.
 
 **This step is not optional.** A server can start with no models, but the first generation for a missing model fails with `BYO_MODEL_FILES_MISSING`. The start-up check and [`comfyui-loovie/scripts/check_models.py`](../comfyui-loovie/scripts/check_models.py) name the exact files to download.
 
