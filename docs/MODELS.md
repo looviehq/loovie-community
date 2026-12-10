@@ -57,7 +57,7 @@ The downloader skips files that are already present, so it is safe to re-run aft
 - **Files:** `ideogram46_dev_int8_convrot.safetensors` (~9.3 GB), `qwen3vl_8b_int8_convrot.safetensors` (~8.8 GB), `flux2-vae.safetensors` (~0.3 GB).
 - **Modes:** t2i and i2i. Output is 1024 px / ~1 MP or ~2048 px / ~4 MP depending on the requested `1K` / `2K` cell, with 16:9, 9:16, 4:3, 3:4, 3:2, 2:3 and 1:1.
 - **Variants:** one `int8` recipe: 12 steps, `euler`, `mu 1.25`, `std 2.25`.
-- **Bounding-box layout:** text-to-image prompts may be a JSON caption with `compositional_deconstruction.elements[].bbox` in `[y_min, x_min, y_max, x_max]` 0..1000 coordinates. The server advertises `bbox: true` and `bboxFormat: "ideogram-4.6"`; Loovie compiles drawn regions into that caption. Image-to-image uses an instruction caption, which has no bounding boxes.
+- **Bounding-box layout:** prompts may be a JSON caption with `compositional_deconstruction.elements[].bbox` in `[y_min, x_min, y_max, x_max]` 0..1000 coordinates. The server advertises `bbox: true` and `bboxFormat: "ideogram-4.6"`; Loovie compiles drawn regions into that caption. Reference images can be sent alongside it — verified on the reference GB10: the same cat reference rendered bottom-right with `[550,500,950,950]` and top-left with `[0,0,420,420]`. The prose "instruction caption" is what the magic-prompt rewriter emits for edits, not a model restriction.
 - **ComfyUI:** `ideogram_4_6_dev_t2i.json` and `ideogram_4_6_dev_i2i.json`. The graphs use the core 0.45 nodes (`Ideogram4Scheduler`, `ReferenceMultiLatent`); the optional magic-prompt and Snapback nodes from 0.48 are not required.
 
 ### Qwen-Image 2.1 (7B)
