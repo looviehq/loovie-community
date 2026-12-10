@@ -50,11 +50,7 @@ def _h3_spec():
 
 
 def _non_scaling_image_spec():
-    return next(
-        spec
-        for spec in available_models({}, ["flux-2-klein"])
-        if spec.modality == "image"
-    )
+    return next(spec for spec in available_models({}, ["flux-2-klein"]) if spec.modality == "image")
 
 
 # ---------------------------------------------------------------------
