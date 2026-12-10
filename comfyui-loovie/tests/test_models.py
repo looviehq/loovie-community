@@ -448,9 +448,7 @@ def test_minimax_h3_image_partial_install_narrows_modes() -> None:
 def test_other_catalogue_models_keep_the_legacy_canvas() -> None:
     """Only models that opt in may resize the canvas from the resolution field."""
 
-    for spec in available_models(
-        {}, [*H3_IMAGE_WORKFLOWS, "qwen-image-2-1-t2i-turbo"]
-    ):
+    for spec in available_models({}, [*H3_IMAGE_WORKFLOWS, "qwen-image-2-1-t2i-turbo"]):
         if spec.modality != "image" or spec.id == "minimax-h3-image":
             continue
         assert spec.resolution_scales_canvas is False, spec.id

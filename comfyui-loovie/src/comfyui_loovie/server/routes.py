@@ -1125,7 +1125,9 @@ async def _task_status_handler(request: web.Request) -> web.Response:
 @PromptServer.instance.routes.post("/images/create")
 async def create_image(request: web.Request) -> web.Response:
     """Start an image generation task."""
-    return await _create_task_handler(request, default_workflow="qwen-image-2-1-t2i-turbo", modality="image")
+    return await _create_task_handler(
+        request, default_workflow="qwen-image-2-1-t2i-turbo", modality="image"
+    )
 
 
 @PromptServer.instance.routes.get("/images/status")
