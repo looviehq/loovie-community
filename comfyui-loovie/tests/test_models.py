@@ -374,11 +374,11 @@ def test_validation_rejects_audio_on_silent_model() -> None:
         )
         is None  # LTX supports audio
     )
-    krea = available_models({}, ["krea-2-t2i-turbo"])[0]
-    turbo = find_variant(krea, "turbo")
+    qwen = available_models({}, ["qwen-image-2-1-t2i-turbo"])[0]
+    turbo = find_variant(qwen, "turbo")
     assert (
         validate_request_values(
-            krea,
+            qwen,
             turbo,
             mode="t2i",
             with_audio=True,
@@ -448,7 +448,9 @@ def test_minimax_h3_image_partial_install_narrows_modes() -> None:
 def test_other_catalogue_models_keep_the_legacy_canvas() -> None:
     """Only models that opt in may resize the canvas from the resolution field."""
 
-    for spec in available_models({}, [*H3_IMAGE_WORKFLOWS, "krea-2-t2i-turbo", "flux-2-klein"]):
+    for spec in available_models(
+        {}, [*H3_IMAGE_WORKFLOWS, "qwen-image-2-1-t2i-turbo", "flux-2-klein"]
+    ):
         if spec.modality != "image" or spec.id == "minimax-h3-image":
             continue
         assert spec.resolution_scales_canvas is False, spec.id

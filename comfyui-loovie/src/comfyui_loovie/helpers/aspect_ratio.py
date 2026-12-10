@@ -27,7 +27,7 @@ SUPPORTED_IMAGE_RATIOS: Final[list[str]] = list(IMAGE_DIMENSIONS.keys())
 
 #: Image resolutions whose canvas scales with the request instead of using the
 #: legacy 768 px table. `auto` keeps the legacy table: the models that were
-#: tuned around it (FLUX.2 Klein, Qwen-Image 2.1, Krea 2) render exactly as
+#: tuned around it (FLUX.2 Klein, Qwen-Image 2.1) render exactly as
 #: they did before, while models that advertise 1K/2K/4K (MiniMax H3 Image is
 #: trained on 4-16 MP and degrades below 4 MP) get the canvas they expect.
 IMAGE_RESOLUTION_AREAS: Final[dict[str, int]] = {
