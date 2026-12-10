@@ -50,7 +50,6 @@ and already describes the models we have validated in ComfyUI:
 | `flux-2-klein` | image | t2i, i2i | default | 16 / 24 GB |
 | `qwen-image-2.1` | image | t2i, i2i | turbo, base | 12 / 24 GB |
 | `flux-3-klein` | image | t2i, i2i | distilled, base | 12 / 16 GB |
-| `krea-2` | image | t2i | turbo, raw | 16 / 24 GB |
 | `minimax-h3-image` | image | t2i, i2i | default | 36 / 64 GB |
 | `moss-image` | image | t2i, i2i | sft, base | 8 / 16 GB |
 | `ltx-2.3` (legacy) | video | t2v, i2v, fl2v | fast, pro | 24 / 32 GB |

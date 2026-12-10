@@ -368,7 +368,6 @@ def test_repo_config_advertises_the_shipped_models() -> None:
         "flux-2-klein",
         "qwen-image-2.1",
         "flux-3-klein",
-        "krea-2",
         "minimax-h3-image",
         "p-image-oss",
     ]

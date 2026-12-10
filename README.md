@@ -76,7 +76,7 @@ The Loovie app speaks these capability modes. The "Reference workflow" column sh
 
 | Capability | Mode | Reference workflow (one of many possible) |
 | --- | --- | --- |
-| Text → image | `t2i` | FLUX.2 Klein (**default**); Qwen-Image 2.1, FLUX 3 Klein, Krea 2, MiniMax H3 Image (**shipped**); MOSS-Image (catalogue) |
+| Text → image | `t2i` | FLUX.2 Klein (**default**); Qwen-Image 2.1, FLUX 3 Klein, MiniMax H3 Image (**shipped**); MOSS-Image (catalogue) |
 | Image → image (refs + edit) | `i2i` | FLUX.2 Klein (**default**); Qwen-Image 2.1, FLUX 3 Klein, MiniMax H3 Image (**shipped**); MOSS-Image (catalogue) |
 | Text → single‑shot video | `t2v` | LTX 2.5 fast (**shipped**); Pika H3 Flex official / turbo / HD (**shipped**); LTX‑2.3 fast / pro (legacy) |
 | Image → single‑shot video | `i2v` | LTX 2.5 fast (**shipped**); Pika H3 Flex official / turbo / HD (**shipped**); LTX‑2.3 fast / pro (legacy) |
@@ -94,7 +94,7 @@ The Loovie app speaks these capability modes. The "Reference workflow" column sh
 reference limits, audio policy and VRAM hint, but `comfyui-loovie` only
 *advertises* it when its workflow JSONs are registered and the model is enabled
 in `config.yaml`. Graphs ship for every model in the checked-in `config.yaml`
-(FLUX.2 Klein, Qwen-Image 2.1, FLUX 3 Klein, Krea 2, MiniMax H3 Image, LTX 2.5,
+(FLUX.2 Klein, Qwen-Image 2.1, FLUX 3 Klein, MiniMax H3 Image, LTX 2.5,
 Pika H3 Flex / HD, HyperFlow H3 Flash, YuE2, Stable Audio 3); the `defaults`
 block picks FLUX.2 Klein and LTX 2.5. LTX‑2.3 stays a legacy/pro opt-in and
 MOSS-Image still needs a graph. Each model needs its own weights on disk —
@@ -115,7 +115,7 @@ recipe.
 modality** (`models.images`, `models.ss_videos`, `models.music`, `models.sfx`).
 The app picks a model and one of its model-scoped variants; a server can offer
 Pika H3 Flex (official / turbo / HD), LTX 2.5 (fast), Qwen-Image 2.1, FLUX 3
-Klein, Krea 2, MOSS-Image, YuE2 and Stable Audio 3 at once. The old flat `images` / `ss_videos` / `music`
+Klein, MOSS-Image, YuE2 and Stable Audio 3 at once. The old flat `images` / `ss_videos` / `music`
 blocks are still emitted as a v1 compatibility view of the default model for
 released app builds; they are omitted when the default cannot be expressed in v1
 (for example H3's 480p/768p).
@@ -144,7 +144,6 @@ which models fit your card.
 | FLUX.2 Klein | image | t2i, i2i | 16 / 24 GB |
 | Qwen-Image 2.1 | image | t2i, i2i | 12 / 24 GB |
 | FLUX 3 Klein | image | t2i, i2i | 12 / 16 GB |
-| Krea 2 | image | t2i | 16 / 24 GB |
 | MiniMax H3 Image | image | t2i, i2i | 36 / 64 GB |
 | MOSS-Image | image | t2i, i2i | 8 / 16 GB |
 | LTX 2.3 (legacy) | video | t2v, i2v, fl2v | 24 / 32 GB |
@@ -206,7 +205,7 @@ The Loovie backend **never** calls your server. The mobile app does. Direct devi
 | Path | What it is |
 | --- | --- |
 | [`openapi/`](openapi/) | The normative HTTP contract (OpenAPI 3.1). **Start here if you're writing your own server.** |
-| [`comfyui-loovie/`](comfyui-loovie/) | Reference ComfyUI implementation with the model catalogue (FLUX.2 Klein, LTX 2.5, Pika H3 Flex/HD, YuE2 and Stable Audio 3 SFX shipped; LTX‑2.3 legacy; Qwen-Image 2.1, FLUX 3 Klein, Krea 2, MOSS-Image catalogue entries). 279 unit tests. |
+| [`comfyui-loovie/`](comfyui-loovie/) | Reference ComfyUI implementation with the model catalogue (FLUX.2 Klein, LTX 2.5, Pika H3 Flex/HD, YuE2 and Stable Audio 3 SFX shipped; LTX‑2.3 legacy; Qwen-Image 2.1, FLUX 3 Klein, MOSS-Image catalogue entries). 279 unit tests. |
 | [`examples/minimal-server/`](examples/minimal-server/) | Framework‑agnostic FastAPI reference, runnable without a GPU. Used as the schemathesis target in CI. |
 | [`docker/`](docker/) | Dockerfile, RunPod template, model downloader (with HuggingFace + gated‑model handling). |
 | [`docs/`](docs/) | Account creation, hosting paths, Cloudflare tunnel, security, troubleshooting, contribution recipes, the contract human‑readable, model licences. |

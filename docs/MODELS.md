@@ -18,7 +18,6 @@ follow carry the detail and the links.
 | Qwen-Image 2.1 DWD head (Pruna) | image (accelerator) | Qwen Research License | no | **Research/non-commercial**; the base Qwen checkpoint is Apache-2.0 but this head is not. |
 | P-Image-OSS (Pruna H3 image) | image | MiniMax H3 Community License | no | Territory-limited (not EU/UK/KR/US); outputs must show "Powered by MiniMax H3". |
 | FLUX 3 Image Klein | image | FLUX Kommunity License | yes | Community licence with its own commercial terms; read it. |
-| Krea 2 | image | Krea AI Community License | yes | Commercial use allowed under the community terms. |
 | MiniMax H3 Image | image | MiniMax H3 Image Community License | no | **Territory-limited** (not EU/UK/KR/US). Hosted service to third parties or >$1M revenue needs MiniMax's written authorization. |
 | MOSS-Image | image | Apache-2.0 | no | Permissive. |
 | LTX-2.3 (22B) | video | Lightricks LTX community licence | no | Commercial restrictions depend on the variant; read the terms. |
@@ -116,14 +115,6 @@ The downloader skips files that are already present, so it is safe to re-run aft
   15-step distilled graph chains ten `ReferenceLatent` nodes).
 - **Planning VRAM:** int8 fits an 8–12 GB card; 16 GB recommended.
 - **ComfyUI:** native since 0.41.0.
-
-### Krea 2 (12B)
-
-- **HuggingFace:** `Comfy-Org/Krea-2` (ComfyUI repack).
-- **Licence:** Krea AI Community License (gated).
-- **Modes:** t2i (+ style reference). **No general i2i/edit path.**
-- **Planning VRAM:** 16 GB minimum, 24 GB recommended.
-- **ComfyUI:** native.
 
 ### MOSS-Image (5B)
 
