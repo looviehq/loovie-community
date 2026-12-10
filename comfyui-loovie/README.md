@@ -18,7 +18,7 @@ OpenAPI contract is valid. This one is provided as a working starting point.
 | --- | --- | --- |
 | `GET  /loovie/health` | public | Liveness + readiness phase. |
 | `GET  /loovie/capabilities` | public | Manifest derived from installed workflows. |
-| `POST /images/create` | bearer | FLUX.2 Klein. Returns a `taskId`. |
+| `POST /images/create` | bearer | An image model (Qwen-Image 2.1 by default). Returns a `taskId`. |
 | `GET  /images/status` | bearer | Polls a task by id. |
 | `POST /videos/create` | bearer | LTX-2.3 single-shot video. Returns a `taskId`. |
 | `GET  /videos/status` | bearer | Polls a task by id. |
@@ -28,7 +28,8 @@ Workflows shipped (one JSON per file under `workflows/`):
 
 | Family | Workflow | Modes |
 | --- | --- | --- |
-| Image | `flux-2-klein` | t2i, i2i (up to 4 reference images) |
+| Image | `qwen-image-2.1` | t2i, i2i (up to 10 reference images) |
+| Image | `ideogram-4.6-dev` | t2i, i2i (up to 4 reference images, bbox captions) |
 | Image | `qwen-image-2-1-{t2i,i2i}-dwd` | Qwen-Image 2.1 Turbo with the Pruna DWD head (needs `pruna_dwd`) |
 | Image | `p-image-oss-{t2i,i2i}-int8` | Pruna's optimized H3 image, 8-step |
 | Video | `ltx25-t2v-{fast,pro}` | text-to-video |
@@ -101,7 +102,7 @@ the exact files that are still missing.
 
 | Workflow | Required model files |
 | --- | --- |
-| `flux-2-klein` | FLUX.2 Klein UNet, T5-XXL + CLIP-L text encoders, FLUX VAE |
+| `ideogram-4.6-dev` | Ideogram 4.6 INT8 UNet, Qwen3-VL-8B INT8 text encoder, FLUX.2 VAE |
 | `ltx23-*-fast` | LTX 2.3 distilled checkpoint, Gemma-3-12B text encoder |
 | `ltx23-*-pro` | LTX 2.3 checkpoint + spatial upscaler, Gemma-3-12B text encoder |
 | `minimax-h3-image-*` | MiniMax H3 Image INT8 DiT + image VAE, Qwen3-VL-32B H3 text encoder |

@@ -15,7 +15,7 @@ from comfyui_loovie import delivery
 from comfyui_loovie.capabilities import build_capabilities_manifest
 from comfyui_loovie.task_store import TaskStore
 
-ALL_WORKFLOWS = ["flux-2-klein", "yue2-t2m-fast"]
+ALL_WORKFLOWS = ["qwen-image-2-1-t2i-turbo", "yue2-t2m-fast"]
 
 
 def _task_with_delivery(kind: str = "music") -> str:

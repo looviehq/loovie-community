@@ -125,7 +125,7 @@ def _models(config=None):
     return available_models(
         config,
         [
-            "flux-2-klein",
+            "ideogram-4-6-dev-t2i",
             "ltx23-t2v-fast",
             "ltx23-t2v-pro",
             "ltx23-i2v-fast",
@@ -136,8 +136,8 @@ def _models(config=None):
 
 
 def test_unregistered_model_is_not_available() -> None:
-    models = available_models({}, ["flux-2-klein"])
-    assert [m.id for m in models] == ["flux-2-klein"]
+    models = available_models({}, ["ideogram-4-6-dev-t2i"])
+    assert [m.id for m in models] == ["ideogram-4.6-dev"]
 
 
 def test_unknown_workflow_does_not_create_a_model() -> None:
@@ -159,9 +159,9 @@ def test_partial_install_narrows_modes_and_variants() -> None:
 
 def test_default_model_uses_explicit_config_then_marker() -> None:
     models = _models()
-    assert default_model(models, None, "image").id == "flux-2-klein"
+    assert default_model(models, None, "image").id == "ideogram-4.6-dev"
     assert default_model(models, None, "video").id == "ltx-2.3"
-    config = {"models": {"defaults": {"video": "pika-flex", "image": "flux-2-klein"}}}
+    config = {"models": {"defaults": {"video": "pika-flex", "image": "ideogram-4.6-dev"}}}
     assert default_model(models, config, "video").id == "pika-flex"
 
 
@@ -449,7 +449,7 @@ def test_other_catalogue_models_keep_the_legacy_canvas() -> None:
     """Only models that opt in may resize the canvas from the resolution field."""
 
     for spec in available_models(
-        {}, [*H3_IMAGE_WORKFLOWS, "qwen-image-2-1-t2i-turbo", "flux-2-klein"]
+        {}, [*H3_IMAGE_WORKFLOWS, "qwen-image-2-1-t2i-turbo"]
     ):
         if spec.modality != "image" or spec.id == "minimax-h3-image":
             continue

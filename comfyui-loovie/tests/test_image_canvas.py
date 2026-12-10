@@ -50,7 +50,11 @@ def _h3_spec():
 
 
 def _non_scaling_image_spec():
-    return next(spec for spec in available_models({}, ["flux-2-klein"]) if spec.modality == "image")
+    return next(
+        spec
+        for spec in available_models({}, ["qwen-image-2-1-t2i-turbo"])
+        if spec.modality == "image"
+    )
 
 
 # ---------------------------------------------------------------------
@@ -230,7 +234,7 @@ def _reference_slots(workflow: dict[str, Any]) -> int:
     latent_chain = sum(1 for node in workflow.values() if node["class_type"] == "ReferenceLatent")
     encoded = max(
         (
-            sum(1 for key in node["inputs"] if key.startswith("images.image_"))
+            sum(1 for key in node["inputs"] if key.startswith("images.image"))
             for node in workflow.values()
             if "inputs" in node
         ),
@@ -242,7 +246,7 @@ def _reference_slots(workflow: dict[str, Any]) -> int:
 @pytest.mark.parametrize(
     ("filename", "model_id"),
     [
-        ("flux_2_klein.json", "flux-2-klein"),
+        ("ideogram_4_6_dev_i2i.json", "ideogram-4.6-dev"),
         ("flux_3_klein_i2i_distilled.json", "flux-3-klein"),
         ("qwen_image_2_1_i2i_turbo.json", "qwen-image-2.1"),
         ("minimax_h3_image_i2i.json", "minimax-h3-image"),

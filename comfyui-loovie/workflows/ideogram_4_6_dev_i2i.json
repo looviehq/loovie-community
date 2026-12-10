@@ -1,0 +1,205 @@
+{
+  "10": {
+    "class_type": "LoovieSettings",
+    "inputs": {
+      "aspect_ratio": "1:1",
+      "seed": -1,
+      "resolution": "auto"
+    }
+  },
+  "11": {
+    "class_type": "LoovieTextInput",
+    "inputs": {
+      "prompt": "",
+      "negative_prompt": ""
+    }
+  },
+  "12": {
+    "class_type": "LoovieImageInput",
+    "inputs": {
+      "width": [
+        "10",
+        0
+      ],
+      "height": [
+        "10",
+        1
+      ],
+      "latent_type": "flux2",
+      "vae": [
+        "22",
+        0
+      ],
+      "mask_url": "",
+      "image_url_1": "",
+      "image_url_2": "",
+      "image_url_3": "",
+      "image_url_4": ""
+    }
+  },
+  "20": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "ideogram46_dev_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "21": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+      "type": "ideogram4",
+      "device": "default"
+    }
+  },
+  "22": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "flux2-vae.safetensors"
+    }
+  },
+  "30": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": [
+        "11",
+        0
+      ],
+      "clip": [
+        "21",
+        0
+      ]
+    }
+  },
+  "40": {
+    "class_type": "GetImageSize",
+    "inputs": {
+      "image": [
+        "12",
+        5
+      ]
+    }
+  },
+  "31": {
+    "class_type": "Ideogram4Scheduler",
+    "inputs": {
+      "steps": 12,
+      "width": [
+        "40",
+        0
+      ],
+      "height": [
+        "40",
+        1
+      ],
+      "mu": 1.25,
+      "std": 2.25
+    }
+  },
+  "32": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler"
+    }
+  },
+  "33": {
+    "class_type": "ReferenceMultiLatent",
+    "inputs": {
+      "positive": [
+        "30",
+        0
+      ],
+      "vae": [
+        "22",
+        0
+      ],
+      "resolution": "keep resolution",
+      "images.image0": [
+        "12",
+        5
+      ],
+      "images.image1": [
+        "12",
+        7
+      ],
+      "images.image2": [
+        "12",
+        9
+      ],
+      "images.image3": [
+        "12",
+        11
+      ]
+    }
+  },
+  "34": {
+    "class_type": "BasicGuider",
+    "inputs": {
+      "model": [
+        "20",
+        0
+      ],
+      "conditioning": [
+        "33",
+        0
+      ]
+    }
+  },
+  "35": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": [
+        "10",
+        2
+      ]
+    }
+  },
+  "36": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "35",
+        0
+      ],
+      "guider": [
+        "34",
+        0
+      ],
+      "sampler": [
+        "32",
+        0
+      ],
+      "sigmas": [
+        "31",
+        0
+      ],
+      "latent_image": [
+        "33",
+        2
+      ]
+    }
+  },
+  "37": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "36",
+        0
+      ],
+      "vae": [
+        "22",
+        0
+      ]
+    }
+  },
+  "38": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "loovie/ideogram-4-6-dev_i2i",
+      "images": [
+        "37",
+        0
+      ]
+    }
+  }
+}

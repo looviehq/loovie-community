@@ -21,10 +21,13 @@
 #
 # kind	hf_repo	hf_path	local_name	target_subdir	model
 
-# --- Image: FLUX.2 Klein (~24 GB) ------------------------------------------
-image	black-forest-labs/FLUX.2-klein-4B	flux-2-klein-4b.safetensors	flux-2-klein-4b.safetensors	diffusion_models	flux-2-klein
-image	Comfy-Org/flux2-dev	split_files/vae/flux2-vae.safetensors	flux2-vae.safetensors	vae	flux-2-klein
-image	Comfy-Org/flux2-klein-4B	split_files/text_encoders/qwen_3_4b.safetensors	qwen_3_4b_flux2.safetensors	text_encoders	flux-2-klein
+# --- Image: Ideogram 4.6 Dev INT8 (~19 GB) ---------------------------------
+# The official ideogram-ai/Ideogram-4.6-dev-Comfy repo is gated; this community
+# mirror hosts the same INT8 convrot single-file build, so the downloader works
+# without an approval step. Swap the repo if you have access to the official one.
+image	AI-Joe-git/Ideogram-4.6-dev-ComfyUI-INT8	ideogram46_dev_int8_convrot.safetensors	ideogram46_dev_int8_convrot.safetensors	diffusion_models	ideogram-4.6-dev
+image	Comfy-Org/Qwen3-VL	text_encoders/qwen3vl_8b_int8_convrot.safetensors	qwen3vl_8b_int8_convrot.safetensors	text_encoders	ideogram-4.6-dev
+image	Comfy-Org/flux2-dev	split_files/vae/flux2-vae.safetensors	flux2-vae.safetensors	vae	ideogram-4.6-dev
 
 # --- Image: MiniMax H3 Image (~37 GB, shares the H3 text encoder) -----------
 # INT8 DiT + image VAE from the Comfy-Org repack; the Qwen3-VL-32B text encoder

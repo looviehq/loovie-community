@@ -24,7 +24,7 @@ Pick whichever path matches your hardware. Both produce a server that the Loovie
 open https://github.com/looviehq/loovie-community/blob/main/docs/30-runpod.md
 
 # B. Run on your own GPU using the reference workflows we ship.
-#    FLUX.2 Klein image works on 4090/5090; LTX 2.5 video on 5090; YuE2
+#    Qwen-Image 2.1 and Ideogram 4.6 Dev images work on 4090/5090/GB10; LTX 2.5 video on 5090; YuE2
 #    music on a 24 GB card. Pika H3 Flex works with the shipped ComfyUI graphs
 #    (official/turbo/HD/CodecOPSD; ~74 GB of shared base weights).
 #    Pick only the models your card can hold (one large video model at a
@@ -76,8 +76,8 @@ The Loovie app speaks these capability modes. The "Reference workflow" column sh
 
 | Capability | Mode | Reference workflow (one of many possible) |
 | --- | --- | --- |
-| Text → image | `t2i` | FLUX.2 Klein (**default**); Qwen-Image 2.1, FLUX 3 Klein, MiniMax H3 Image (**shipped**); MOSS-Image (catalogue) |
-| Image → image (refs + edit) | `i2i` | FLUX.2 Klein (**default**); Qwen-Image 2.1, FLUX 3 Klein, MiniMax H3 Image (**shipped**); MOSS-Image (catalogue) |
+| Text → image | `t2i` | Qwen-Image 2.1 (**default**), Ideogram 4.6 Dev, FLUX 3 Klein, MiniMax H3 Image (**shipped**); MOSS-Image (catalogue) |
+| Image → image (refs + edit) | `i2i` | Qwen-Image 2.1 (**default**), Ideogram 4.6 Dev, FLUX 3 Klein, MiniMax H3 Image (**shipped**); MOSS-Image (catalogue) |
 | Text → single‑shot video | `t2v` | LTX 2.5 fast (**shipped**); Pika H3 Flex official / turbo / HD (**shipped**); LTX‑2.3 fast / pro (legacy) |
 | Image → single‑shot video | `i2v` | LTX 2.5 fast (**shipped**); Pika H3 Flex official / turbo / HD (**shipped**); LTX‑2.3 fast / pro (legacy) |
 | First‑and‑last‑frame → video | `fl2v` | LTX 2.5 fast (**shipped**); Pika H3 Flex official / turbo / HD (**shipped**); LTX‑2.3 fast / pro (legacy) |
@@ -94,9 +94,9 @@ The Loovie app speaks these capability modes. The "Reference workflow" column sh
 reference limits, audio policy and VRAM hint, but `comfyui-loovie` only
 *advertises* it when its workflow JSONs are registered and the model is enabled
 in `config.yaml`. Graphs ship for every model in the checked-in `config.yaml`
-(FLUX.2 Klein, Qwen-Image 2.1, FLUX 3 Klein, MiniMax H3 Image, LTX 2.5,
+(Qwen-Image 2.1, Ideogram 4.6 Dev, FLUX 3 Klein, MiniMax H3 Image, LTX 2.5,
 Pika H3 Flex / HD, HyperFlow H3 Flash, YuE2, Stable Audio 3); the `defaults`
-block picks FLUX.2 Klein and LTX 2.5. LTX‑2.3 stays a legacy/pro opt-in and
+block picks Qwen-Image 2.1 and LTX 2.5. LTX‑2.3 stays a legacy/pro opt-in and
 MOSS-Image still needs a graph. Each model needs its own weights on disk —
 `python comfyui-loovie/scripts/models.py list` shows what the catalogue knows.
 See [`docs/80-adding-a-workflow.md`](docs/80-adding-a-workflow.md) for the
@@ -123,7 +123,7 @@ released app builds; they are omitted when the default cannot be expressed in v1
 ```yaml
 models:
   enabled:
-    image: [flux-2-klein, qwen-image-2.1]
+    image: [qwen-image-2.1, ideogram-4.6-dev]
     video: [ltx-2.5]
     music: [yue2]
   defaults:
@@ -141,8 +141,8 @@ which models fit your card.
 
 | Model | Modality | Modes | Min / recommended VRAM |
 | --- | --- | --- | --- |
-| FLUX.2 Klein | image | t2i, i2i | 16 / 24 GB |
 | Qwen-Image 2.1 | image | t2i, i2i | 12 / 24 GB |
+| Ideogram 4.6 Dev | image | t2i, i2i, bbox captions | 24 / 32 GB |
 | FLUX 3 Klein | image | t2i, i2i | 12 / 16 GB |
 | MiniMax H3 Image | image | t2i, i2i | 36 / 64 GB |
 | MOSS-Image | image | t2i, i2i | 8 / 16 GB |
@@ -205,7 +205,7 @@ The Loovie backend **never** calls your server. The mobile app does. Direct devi
 | Path | What it is |
 | --- | --- |
 | [`openapi/`](openapi/) | The normative HTTP contract (OpenAPI 3.1). **Start here if you're writing your own server.** |
-| [`comfyui-loovie/`](comfyui-loovie/) | Reference ComfyUI implementation with the model catalogue (FLUX.2 Klein, LTX 2.5, Pika H3 Flex/HD, YuE2 and Stable Audio 3 SFX shipped; LTX‑2.3 legacy; Qwen-Image 2.1, FLUX 3 Klein, MOSS-Image catalogue entries). 279 unit tests. |
+| [`comfyui-loovie/`](comfyui-loovie/) | Reference ComfyUI implementation with the model catalogue (Qwen-Image 2.1, Ideogram 4.6 Dev, FLUX 3 Klein, MiniMax H3 Image, LTX 2.5, Pika H3 Flex/HD, YuE2 and Stable Audio 3 SFX shipped; LTX‑2.3 legacy; MOSS-Image catalogue entry). 475 unit tests. |
 | [`examples/minimal-server/`](examples/minimal-server/) | Framework‑agnostic FastAPI reference, runnable without a GPU. Used as the schemathesis target in CI. |
 | [`docker/`](docker/) | Dockerfile, RunPod template, model downloader (with HuggingFace + gated‑model handling). |
 | [`docs/`](docs/) | Account creation, hosting paths, Cloudflare tunnel, security, troubleshooting, contribution recipes, the contract human‑readable, model licences. |

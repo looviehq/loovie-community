@@ -1,6 +1,6 @@
 # Adding a workflow
 
-This is the contribution recipe for adding a new ComfyUI workflow to [`comfyui-loovie/`](../comfyui-loovie/). For example: a different sampler config, a new LoRA stack, or **a different model entirely** (WAN, HunyuanVideo, CogVideoX, SDXL, SD3.5, Stable Cascade, your own fine-tune, anything that runs in ComfyUI). The reference workflows we ship use FLUX.2 Klein, LTX-2.3, and YuE2 because that's what we've tested at launch, but the contract has no opinion on which model your workflow uses, only on the request/response shape.
+This is the contribution recipe for adding a new ComfyUI workflow to [`comfyui-loovie/`](../comfyui-loovie/). For example: a different sampler config, a new LoRA stack, or **a different model entirely** (WAN, HunyuanVideo, CogVideoX, SDXL, SD3.5, Stable Cascade, your own fine-tune, anything that runs in ComfyUI). The reference workflows we ship use Qwen-Image 2.1, Ideogram 4.6 Dev, LTX-2.3, and YuE2 because that's what we've tested at launch, but the contract has no opinion on which model your workflow uses, only on the request/response shape.
 
 For implementing the contract in a stack other than ComfyUI (Wan2GP, a hand-rolled FastAPI / Express / Go server, etc.), see [`90-the-contract.md`](90-the-contract.md) instead.
 
@@ -47,8 +47,8 @@ and already describes the models we have validated in ComfyUI:
 
 | Model | Modality | Modes | Variants | Planning VRAM |
 |---|---|---|---|---|
-| `flux-2-klein` | image | t2i, i2i | default | 16 / 24 GB |
-| `qwen-image-2.1` | image | t2i, i2i | turbo, base | 12 / 24 GB |
+| `qwen-image-2.1` | image | t2i, i2i | turbo, base, dwd | 12 / 24 GB |
+| `ideogram-4.6-dev` | image | t2i, i2i | int8 | 24 / 32 GB |
 | `flux-3-klein` | image | t2i, i2i | distilled, base | 12 / 16 GB |
 | `minimax-h3-image` | image | t2i, i2i | default | 36 / 64 GB |
 | `moss-image` | image | t2i, i2i | sft, base | 8 / 16 GB |
@@ -66,7 +66,7 @@ enabled**:
 ```yaml
 models:
   enabled:
-    image: [flux-2-klein, qwen-image-2.1]
+    image: [qwen-image-2.1, ideogram-4.6-dev]
     video: [ltx-2.5]
     music: [yue2]
   defaults:

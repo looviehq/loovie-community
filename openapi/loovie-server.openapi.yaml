@@ -394,6 +394,19 @@ components:
           minItems: 1
           items:
             $ref: '#/components/schemas/ImageAspectRatio'
+        bbox:
+          type: boolean
+          default: false
+          description: >-
+            The model accepts a structured caption with bounding boxes for
+            layout control. When true, `bboxFormat` names the caption dialect
+            Loovie compiles the user's regions into.
+        bboxFormat:
+          type: string
+          description: >-
+            Caption dialect for `bbox: true`. Currently `ideogram-4.6`, whose
+            text-to-image caption is
+            `{high_level_description, style_description, compositional_deconstruction}`.
         promptCharLimit:
           type: integer
           minimum: 1
@@ -936,7 +949,7 @@ components:
         detail:
           type: string
           description: >-
-            Optional free-text detail (e.g. "downloading FLUX.2 Klein (3.2GB /
+            Optional free-text detail (e.g. "downloading Ideogram 4.6 (3.2GB /
             9.8GB)").
     TaskCreated:
       allOf:
@@ -1199,7 +1212,7 @@ components:
           type: string
           description: >-
             Override workflow selection. Server resolves names like
-            `flux-2-klein`.
+            `qwen-image-2.1`.
         loras:
           type: array
           items:
@@ -1499,7 +1512,7 @@ paths:
                       version: 0.1.0
                       status: ok
                       phase: downloading_models
-                      detail: FLUX.2 Klein 4.1GB / 9.8GB
+                      detail: Ideogram 4.6 4.1GB / 9.8GB
         '429':
           description: >-
             Rate-limited. Operators may throttle anonymous probes; the app

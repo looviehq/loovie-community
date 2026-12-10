@@ -9,7 +9,7 @@ Usage:
     python scripts/models.py list
     python scripts/models.py recommend --vram 32
     python scripts/models.py config --video ltx-2.5,pika-flex \
-        --image qwen-image-2.1,flux-2-klein --music yue2 \
+        --image qwen-image-2.1,ideogram-4.6-dev --music yue2 \
         --sfx stable-audio-3 --default-video ltx-2.5
 """
 

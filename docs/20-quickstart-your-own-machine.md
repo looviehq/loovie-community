@@ -116,7 +116,7 @@ git -C ComfyUI-LongCat-Avatar checkout 31fbd2209aeaa4c81534a23266f635832336d211
 
 ### 3. Download the models
 
-Run the downloader from the **ComfyUI directory** (same place as steps 1–2). It reads [`docker/models.manifest`](../docker/models.manifest) and downloads the weights for the reference workflows you enable: FLUX.2 Klein, Qwen-Image 2.1 (Turbo + DWD head), FLUX 3 Klein, MiniMax H3 Image, P-Image-OSS, LTX 2.3 / 2.5, Pika H3 Flex / HD / CodecOPSD (standard, extra, video), HyperFlow H3 Flash, LongCat Video Avatar 1.6, YuE2 and Stable Audio 3.
+Run the downloader from the **ComfyUI directory** (same place as steps 1–2). It reads [`docker/models.manifest`](../docker/models.manifest) and downloads the weights for the reference workflows you enable: Qwen-Image 2.1 (Turbo + DWD head), Ideogram 4.6 Dev, FLUX 3 Klein, MiniMax H3 Image, P-Image-OSS, LTX 2.3 / 2.5, Pika H3 Flex / HD / CodecOPSD (standard, extra, video), HyperFlow H3 Flash, LongCat Video Avatar 1.6, YuE2 and Stable Audio 3.
 
 **This step is not optional.** A server can start with no models, but the first generation for a missing model fails with `BYO_MODEL_FILES_MISSING`. The start-up check and [`comfyui-loovie/scripts/check_models.py`](../comfyui-loovie/scripts/check_models.py) name the exact files to download.
 
@@ -151,7 +151,7 @@ The script prints the resolved path and source at startup, for example:
 
 `LOOVIE_KIND` selects which rows from the manifest to pull:
 
-- `images`: FLUX.2 Klein, Qwen-Image 2.1 (Turbo + DWD), P-Image-OSS, FLUX 3 Klein, MiniMax H3 Image and their encoders/VAEs (~124 GB).
+- `images`: Qwen-Image 2.1 (Turbo + DWD), Ideogram 4.6 Dev, P-Image-OSS, FLUX 3 Klein, MiniMax H3 Image and their encoders/VAEs (~119 GB).
 - `videos`: LTX 2.3, LTX 2.5, Pika H3 Flex / HD / CodecOPSD (standard, extra, video), HyperFlow H3 Flash and LongCat Avatar 1.6, including the shared H3 encoders/VAEs (~244 GB).
 - `music`: YuE2, Stable Audio 3 and the shared text encoder (~7 GB). This also covers sound effects.
 - `all`: every row (~378 GB).
@@ -170,11 +170,11 @@ Two places in `comfyui-loovie/config.yaml` decide the surface:
 ```yaml
 models:
   enabled:
-    image: [flux-2-klein, qwen-image-2.1]
+    image: [qwen-image-2.1, ideogram-4.6-dev]
     video: [ltx-2.5, longcat-avatar-1.6]
     music: [yue2]
   defaults:
-    image: flux-2-klein
+    image: qwen-image-2.1
     video: ltx-2.5
     music: yue2
 ```
@@ -299,7 +299,7 @@ Restarting kills the ComfyUI process, and the task store is intentionally in-mem
 
 ## macOS or Apple Silicon
 
-ComfyUI runs on macOS, but LTX-2.3 and FLUX.2 are heavy. CPU and MPS are slow enough that video is impractical. For image generation on a high-end M-series Mac, expect roughly the speed of a low-end NVIDIA card. For video, use [RunPod](30-runpod.md).
+ComfyUI runs on macOS, but LTX-2.3 and Ideogram 4.6 Dev are heavy. CPU and MPS are slow enough that video is impractical. For image generation on a high-end M-series Mac, expect roughly the speed of a low-end NVIDIA card. For video, use [RunPod](30-runpod.md).
 
 ## Troubleshooting
 
