@@ -573,7 +573,8 @@ def _legacy_workflow(default: str, mode: str, variant: str) -> str:
 
     registered = set(WorkflowManager.get_instance().get_workflow_names())
     if mode in ("t2i", "i2i"):
-        return "flux-2-klein" if "flux-2-klein" in registered else default.strip()
+        image_default = f"qwen-image-2-1-{mode}-turbo"
+        return image_default if image_default in registered else default.strip()
     suffix = "pro" if variant == "pro" else "fast"
     candidate = f"ltx23-{mode}-{suffix}"
     return candidate if candidate in registered else default.strip()
@@ -1124,7 +1125,9 @@ async def _task_status_handler(request: web.Request) -> web.Response:
 @PromptServer.instance.routes.post("/images/create")
 async def create_image(request: web.Request) -> web.Response:
     """Start an image generation task."""
-    return await _create_task_handler(request, default_workflow="flux-2-klein", modality="image")
+    return await _create_task_handler(
+        request, default_workflow="qwen-image-2-1-t2i-turbo", modality="image"
+    )
 
 
 @PromptServer.instance.routes.get("/images/status")

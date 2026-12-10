@@ -12,8 +12,7 @@ follow carry the detail and the links.
 
 | Model | Modality | Licence | Gated | Commercial notes |
 |---|---|---|---|---|
-| FLUX.2 Klein (4B) | image | Black Forest Labs FLUX.2 Klein | yes | Read the FLUX.2 terms before selling outputs. |
-| Qwen-3 4B encoder (FLUX.2) | image (encoder) | Apache-2.0 (Qwen) | yes (via FLUX.2 repo) | Redistributed inside the gated FLUX.2 repo. |
+| Ideogram 4.6 Dev (9.3B) | image | Ideogram 4.6 Non-Commercial | yes (official) | Non-commercial; the mirror only redistributes the INT8 build. |
 | Qwen-Image 2.1 | image | Apache-2.0 | no | Permissive; keep the notice. |
 | Qwen-Image 2.1 DWD head (Pruna) | image (accelerator) | Qwen Research License | no | **Research/non-commercial**; the base Qwen checkpoint is Apache-2.0 but this head is not. |
 | P-Image-OSS (Pruna H3 image) | image | MiniMax H3 Community License | no | Territory-limited (not EU/UK/KR/US); outputs must show "Powered by MiniMax H3". |
@@ -49,21 +48,17 @@ The downloader skips files that are already present, so it is safe to re-run aft
 
 ## Image generation
 
-### FLUX.2 Klein (4B)
+### Ideogram 4.6 Dev (9.3B)
 
-- **Purpose:** primary text-to-image and image-to-image model for the `loovie-custom` image tier.
-- **HuggingFace repos:** [`black-forest-labs/FLUX.2-klein-4B`](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) (UNet), [`Comfy-Org/flux2-dev`](https://huggingface.co/Comfy-Org/flux2-dev) (VAE), [`Comfy-Org/flux2-klein-4B`](https://huggingface.co/Comfy-Org/flux2-klein-4B) (Qwen text encoder).
-- **Upstream:** [Black Forest Labs / FLUX](https://github.com/black-forest-labs/flux).
-- **Licence:** Black Forest Labs FLUX.2 Klein licence. **Gated on HuggingFace**, accept on the repo page while logged in before downloading. Read the terms.
-- **Files:** `flux-2-klein-4b.safetensors`, `flux2-vae.safetensors`, `qwen_3_4b_flux2.safetensors`.
-- **Approx size:** ~24 GB combined (includes the VAE and the Qwen-3 text encoder listed below).
-
-### Qwen-3 text encoder for FLUX.2
-
-- **Purpose:** text encoder used by FLUX.2 Klein.
-- **HuggingFace repo:** [`Comfy-Org/flux2-klein-4B`](https://huggingface.co/Comfy-Org/flux2-klein-4B) (packaged Qwen encoder for Klein 4B).
-- **Upstream:** [Alibaba Cloud Qwen](https://huggingface.co/Qwen).
-- **Licence:** Apache-2.0 (Qwen) **but redistributed via the FLUX.2 gated repo**, so you accept the FLUX.2 page in practice.
+- **Purpose:** typography-first text-to-image and one-instruction image editing, with optional bounding-box layout captions.
+- **HuggingFace repos:** the official [`ideogram-ai/Ideogram-4.6-dev-Comfy`](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy) is gated; the reference manifest downloads the same INT8 convrot single-file build from the community mirror [`AI-Joe-git/Ideogram-4.6-dev-ComfyUI-INT8`](https://huggingface.co/AI-Joe-git/Ideogram-4.6-dev-ComfyUI-INT8). The encoder comes from [`Comfy-Org/Qwen3-VL`](https://huggingface.co/Comfy-Org/Qwen3-VL); the VAE is the FLUX.2 VAE from [`Comfy-Org/flux2-dev`](https://huggingface.co/Comfy-Org/flux2-dev).
+- **Upstream:** [ideogram-oss/ideogram4.6](https://github.com/ideogram-oss/ideogram4.6).
+- **Licence:** Ideogram 4.6 Non-Commercial. Accept the terms on the official repo before downloading from it.
+- **Files:** `ideogram46_dev_int8_convrot.safetensors` (~9.3 GB), `qwen3vl_8b_int8_convrot.safetensors` (~8.8 GB), `flux2-vae.safetensors` (~0.3 GB).
+- **Modes:** t2i and i2i. Output is 1024 px / ~1 MP or ~2048 px / ~4 MP depending on the requested `1K` / `2K` cell, with 16:9, 9:16, 4:3, 3:4, 3:2, 2:3 and 1:1.
+- **Variants:** one `int8` recipe: 12 steps, `euler`, `mu 1.25`, `std 2.25`.
+- **Bounding-box layout:** prompts may be a JSON caption with `compositional_deconstruction.elements[].bbox` in `[y_min, x_min, y_max, x_max]` 0..1000 coordinates. The server advertises `bbox: true` and `bboxFormat: "ideogram-4.6"`; Loovie compiles drawn regions into that caption. Reference images can be sent alongside it — verified on the reference GB10: the same cat reference rendered bottom-right with `[550,500,950,950]` and top-left with `[0,0,420,420]`. The prose "instruction caption" is what the magic-prompt rewriter emits for edits, not a model restriction.
+- **ComfyUI:** `ideogram_4_6_dev_t2i.json` and `ideogram_4_6_dev_i2i.json`. The graphs use the core 0.45 nodes (`Ideogram4Scheduler`, `ReferenceMultiLatent`); the optional magic-prompt and Snapback nodes from 0.48 are not required.
 
 ### Qwen-Image 2.1 (7B)
 
@@ -476,7 +471,7 @@ These are **downloaded sizes**. Add roughly 5 to 10 GB of headroom for ComfyUI's
 
 | `LOOVIE_KIND` | Downloaded | Plan for at least |
 |---|---|---|
-| `images` (FLUX.2 Klein bundle) | ~24 GB | 30 GB |
+| `images` (Qwen-Image + Ideogram bundles) | ~119 GB | 130 GB |
 | `images` + MiniMax H3 Image (shares the H3 encoder) | ~61 GB | 70 GB |
 | `videos` (LTX-2.3 main + LoRA + Gemma encoder + upscaler + ESRGAN) | ~70 GB | 80 GB |
 | `videos` + Pika H3 Flex + HD | ~166 GB | 180 GB |
@@ -485,7 +480,7 @@ These are **downloaded sizes**. Add roughly 5 to 10 GB of headroom for ComfyUI's
 | `sfx` (Stable Audio 3 Small SFX + T5Gemma) | ~3.4 GB | 8 GB |
 | `all` (current video manifest + image + audio) | ~262 GB | 285 GB |
 
-Per-file approximate sizes used above: FLUX.2 Klein bundle ~24 GB (main + VAE + Qwen encoder), LTX-2.3 22B main fp8 ~22 GB, LTX-2.3 22B distilled LoRA ~35 GB, Gemma-3 12B fp8 ~12 GB, LTX-2.3 spatial upscaler ~1 GB, RealESRGAN ~64 MB, Pika H3 base + adapters ~46 GB, HyperFlow H3 Flash Q4_K_M transformers ~18 GB plus the shared 15.7 GB text encoder and ~10 GB of VAEs, MiniMax H3 Image INT8 DiT + image VAE ~22 GB (the Qwen3-VL encoder is the shared 15.7 GB H3 one), YuE2 3B int8 ~3.7 GB. These are rough figures from Comfy-Org's published builds; the exact bytes on disk depend on which point release of each repo you fetch. The truthful source of truth is what HuggingFace serves to your token; treat the numbers above as planning aids, not contracts.
+Per-file approximate sizes used above: Ideogram 4.6 INT8 bundle ~19 GB (backbone + Qwen3-VL encoder + VAE), LTX-2.3 22B main fp8 ~22 GB, LTX-2.3 22B distilled LoRA ~35 GB, Gemma-3 12B fp8 ~12 GB, LTX-2.3 spatial upscaler ~1 GB, RealESRGAN ~64 MB, Pika H3 base + adapters ~46 GB, HyperFlow H3 Flash Q4_K_M transformers ~18 GB plus the shared 15.7 GB text encoder and ~10 GB of VAEs, MiniMax H3 Image INT8 DiT + image VAE ~22 GB (the Qwen3-VL encoder is the shared 15.7 GB H3 one), YuE2 3B int8 ~3.7 GB. These are rough figures from Comfy-Org's published builds; the exact bytes on disk depend on which point release of each repo you fetch. The truthful source of truth is what HuggingFace serves to your token; treat the numbers above as planning aids, not contracts.
 
 ## Adding a new model in a PR
 

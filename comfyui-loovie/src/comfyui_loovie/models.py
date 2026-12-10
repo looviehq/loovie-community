@@ -193,6 +193,10 @@ class ModelSpec:
     # declares nothing keeps the old behaviour.
     reference_dialect: str = "none"
     dialogue_syntax: str = "none"
+    # Image models only: the model understands a structured caption with
+    # bounding boxes. The value names the caption dialect Loovie compiles the
+    # user's regions into (currently `ideogram-4.6`); None means no bbox input.
+    bbox_format: str | None = None
     vram_gb: float | None = None
     recommended_vram_gb: float | None = None
     # Weight group that must be resident for this model. A switch between
@@ -492,26 +496,6 @@ def _hyperflow_flash() -> ModelSpec:
 CATALOG: tuple[ModelSpec, ...] = (
     # ── images ─────────────────────────────────────────────────────────────
     ModelSpec(
-        id="flux-2-klein",
-        modality="image",
-        label="FLUX.2 Klein",
-        description="FLUX.2 Klein, text-to-image and multi-reference editing.",
-        capabilities=("t2i", "i2i"),
-        variants=(VariantSpec("default", "Default", "", default=True),),
-        workflows={
-            ("t2i", "default"): "flux-2-klein",
-            ("i2i", "default"): "flux-2-klein",
-        },
-        resolutions=("720p", "1K", "2K"),
-        aspect_ratios=("auto", "1:1", "16:9", "9:16", "4:3"),
-        reference_count=4,
-        vram_gb=16,
-        recommended_vram_gb=24,
-        residency_group="flux2-klein",
-        legacy_variants={"fast": "default", "pro": "default"},
-        default=True,
-    ),
-    ModelSpec(
         id="qwen-image-2.1",
         modality="image",
         label="Qwen-Image 2.1",
@@ -540,6 +524,40 @@ CATALOG: tuple[ModelSpec, ...] = (
         residency_group="qwen21",
         legacy_variants={"fast": "turbo", "pro": "base"},
         min_comfyui="0.37.0",
+    ),
+    ModelSpec(
+        id="ideogram-4.6-dev",
+        modality="image",
+        label="Ideogram 4.6 Dev",
+        description=(
+            "9.3B Ideogram 4.6 Dev: typography-first text-to-image and "
+            "one-instruction image editing, INT8 weights."
+        ),
+        capabilities=("t2i", "i2i"),
+        variants=(
+            VariantSpec(
+                "int8",
+                "INT8",
+                "INT8 backbone with the Qwen3-VL-8B INT8 encoder, 12-step schedule.",
+                default=True,
+            ),
+        ),
+        workflows={
+            ("t2i", "int8"): "ideogram-4-6-dev-t2i",
+            ("i2i", "int8"): "ideogram-4-6-dev-i2i",
+        },
+        resolutions=("1K", "2K"),
+        aspect_ratios=("auto", "1:1", "4:3", "3:4", "3:2", "2:3", "16:9", "9:16"),
+        reference_count=4,
+        supports_negative_prompt=False,
+        prompt_char_limit=6000,
+        bbox_format="ideogram-4.6",
+        vram_gb=24,
+        recommended_vram_gb=32,
+        residency_group="ideogram46",
+        legacy_variants={"fast": "int8", "pro": "int8"},
+        min_comfyui="0.45.0",
+        resolution_scales_canvas=True,
     ),
     ModelSpec(
         id="flux-3-klein",
@@ -962,6 +980,9 @@ def model_descriptor(spec: ModelSpec, *, default: bool) -> dict[str, Any]:
         return descriptor
     if spec.modality == "image":
         descriptor["referenceCount"] = spec.reference_count
+        if spec.bbox_format:
+            descriptor["bbox"] = True
+            descriptor["bboxFormat"] = spec.bbox_format
     else:
         descriptor["referenceCount"] = 1 if "i2v" in spec.capabilities else 0
         descriptor["maxReferenceImages"] = spec.max_reference_images

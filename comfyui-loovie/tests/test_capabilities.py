@@ -23,7 +23,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 OPENAPI_PATH = REPO_ROOT / "openapi" / "loovie-server.openapi.yaml"
 
 ALL_WORKFLOWS = [
-    "flux-2-klein",
+    "ideogram-4-6-dev-t2i",
     "ltx23-t2v-fast",
     "ltx23-t2v-pro",
     "ltx23-i2v-fast",
@@ -109,17 +109,19 @@ def test_empty_workflow_set_yields_no_sections() -> None:
         assert key not in manifest
 
 
-def test_only_flux_yields_images_model_and_legacy_view() -> None:
-    manifest = build_capabilities_manifest(["flux-2-klein"], version="test")
+def test_only_ideogram_yields_images_model_and_legacy_view() -> None:
+    manifest = build_capabilities_manifest(["ideogram-4-6-dev-t2i"], version="test")
     assert "ss_videos" not in manifest
     assert "models" in manifest
     models = manifest["models"]["images"]
-    assert [m["id"] for m in models] == ["flux-2-klein"]
+    assert [m["id"] for m in models] == ["ideogram-4.6-dev"]
     assert models[0]["default"] is True
-    assert set(models[0]["capabilities"]) == {"t2i", "i2i"}
-    assert models[0]["variants"][0]["id"] == "default"
+    assert set(models[0]["capabilities"]) == {"t2i"}
+    assert models[0]["variants"][0]["id"] == "int8"
+    assert models[0]["bbox"] is True
+    assert models[0]["bboxFormat"] == "ideogram-4.6"
     # v1 view for released app builds
-    assert set(manifest["images"]["capabilities"]) == {"t2i", "i2i"}
+    assert set(manifest["images"]["capabilities"]) == {"t2i"}
     assert manifest["images"]["variants"] == ["fast", "pro"]
 
 
@@ -169,9 +171,9 @@ def test_default_model_drives_the_legacy_view() -> None:
             "models": {
                 "enabled": {
                     "video": ["ltx-2.3", "pika-flex"],
-                    "image": ["flux-2-klein"],
+                    "image": ["ideogram-4.6-dev"],
                 },
-                "defaults": {"video": "pika-flex", "image": "flux-2-klein"},
+                "defaults": {"video": "pika-flex", "image": "ideogram-4.6-dev"},
                 "report_hardware": False,
             }
         },
@@ -251,20 +253,20 @@ def test_full_workflow_set_emits_all_sections() -> None:
 
 
 def test_schema_version_is_three() -> None:
-    manifest = build_capabilities_manifest(["flux-2-klein"], version="x")
+    manifest = build_capabilities_manifest(["ideogram-4-6-dev-t2i"], version="x")
     assert manifest["schemaVersion"] == 3
 
 
 def test_hardware_is_omitted_when_reporting_is_disabled() -> None:
     manifest = build_capabilities_manifest(
-        ["flux-2-klein"], version="x", config={"models": {"report_hardware": False}}
+        ["ideogram-4-6-dev-t2i"], version="x", config={"models": {"report_hardware": False}}
     )
     assert "hardware" not in manifest
 
 
 def test_hardware_override_is_emitted() -> None:
     manifest = build_capabilities_manifest(
-        ["flux-2-klein"],
+        ["ideogram-4-6-dev-t2i"],
         version="x",
         config={
             "models": {
@@ -354,7 +356,7 @@ def test_a_v2_client_gets_no_prompt_profile() -> None:
 
 
 def test_image_models_never_advertise_a_prompt_profile() -> None:
-    manifest = build_capabilities_manifest(["flux-2-klein"], version="x")
+    manifest = build_capabilities_manifest(["ideogram-4-6-dev-t2i"], version="x")
     assert "prompt" not in manifest["models"]["images"][0]
 
 
@@ -365,8 +367,8 @@ def test_repo_config_advertises_the_shipped_models() -> None:
     workflows = list(config["workflows"])
     manifest = build_capabilities_manifest(workflows, version="x", config=config)
     assert [m["id"] for m in manifest["models"]["images"]] == [
-        "flux-2-klein",
         "qwen-image-2.1",
+        "ideogram-4.6-dev",
         "flux-3-klein",
         "minimax-h3-image",
         "p-image-oss",
@@ -430,14 +432,14 @@ def test_empty_manifest_conforms_to_openapi_schema(
 @pytest.mark.parametrize(
     "workflow_set",
     [
-        ["flux-2-klein"],
+        ["ideogram-4-6-dev-t2i"],
         ["ltx23-t2v-fast"],
         ["ltx23-i2v-pro"],
         ["ltx23-fl2v-fast", "ltx23-fl2v-pro"],
-        ["flux-2-klein", "ltx23-t2v-fast"],
+        ["ideogram-4-6-dev-t2i", "ltx23-t2v-fast"],
         ["yue2-t2m-fast"],
         ["stable-audio-3-t2s-small"],
-        ["flux-2-klein", "yue2-t2m-fast"],
+        ["ideogram-4-6-dev-t2i", "yue2-t2m-fast"],
         ["yue2-t2m-fast", "stable-audio-3-t2s-small"],
         H3_WORKFLOWS,
         PIKA_WORKFLOWS,

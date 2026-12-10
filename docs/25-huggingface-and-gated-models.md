@@ -24,9 +24,9 @@ While logged into HuggingFace, open each of the following pages and click **Agre
 
 | Model | HuggingFace repo | Why we need it | Status |
 |---|---|---|---|
-| **FLUX.2 Klein 4B** | [black-forest-labs/FLUX.2-klein-4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) | Image diffusion weights. | Gated by Black Forest Labs. |
+| **Ideogram 4.6 Dev** | [ideogram-ai/Ideogram-4.6-dev-Comfy](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy) | Image diffusion weights (INT8 single-file). | Gated by Ideogram. The manifest uses the ungated `AI-Joe-git/Ideogram-4.6-dev-ComfyUI-INT8` mirror of the same build. |
 | **FLUX.2 VAE** | [Comfy-Org/flux2-dev](https://huggingface.co/Comfy-Org/flux2-dev) | Image VAE. | Gated (Comfy-Org pack). |
-| **Qwen-3-4B text encoder (FLUX.2)** | [Comfy-Org/flux2-klein-4B](https://huggingface.co/Comfy-Org/flux2-klein-4B) | Image text encoder. | Gated (Comfy-Org pack). |
+| **Qwen3-VL-8B text encoder (Ideogram 4.6)** | [Comfy-Org/Qwen3-VL](https://huggingface.co/Comfy-Org/Qwen3-VL) | Image text encoder (INT8 convrot). | Public. |
 | **Gemma-3 text encoder (fp8 scaled)** | [Comfy-Org/ltx-2](https://huggingface.co/Comfy-Org/ltx-2) | LTX-2.3 video text encoder. | Gated by Google. |
 | **LTX-2.3 22B fp8 checkpoint** | [Lightricks/LTX-2.3-fp8](https://huggingface.co/Lightricks/LTX-2.3-fp8) | Video generation. | Lightricks community licence. |
 | **LTX-2.3 distilled LoRA + spatial upscaler** | [Lightricks/LTX-2.3](https://huggingface.co/Lightricks/LTX-2.3) | Pro-tier video pipeline. | Lightricks community licence. |

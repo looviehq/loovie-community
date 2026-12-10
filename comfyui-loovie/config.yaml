@@ -29,7 +29,7 @@ max_wait_seconds: 1800
 # Model catalogue selection.
 #
 # The extension ships a built-in catalogue (see src/comfyui_loovie/models.py)
-# covering FLUX.2 Klein, Qwen-Image 2.1, FLUX 3 Klein, MiniMax H3 Image,
+# covering Qwen-Image 2.1, Ideogram 4.6 Dev, FLUX 3 Klein, MiniMax H3 Image,
 # P-Image-OSS, MOSS-Image, LTX 2.3, LTX 2.5, Pika H3 Flex, Pika H3 Flex HD,
 # LongCat Video Avatar 1.6 and YuE2 music.
 # A model is only advertised when its workflow files are registered in
@@ -47,8 +47,8 @@ max_wait_seconds: 1800
 models:
   enabled:
     image:
-      - flux-2-klein
       - qwen-image-2.1
+      - ideogram-4.6-dev
       - flux-3-klein
       - minimax-h3-image
       - p-image-oss
@@ -62,7 +62,7 @@ models:
     sfx:
       - stable-audio-3
   defaults:
-    image: flux-2-klein
+    image: qwen-image-2.1
     video: ltx-2.5
     music: yue2
     sfx: stable-audio-3
@@ -77,10 +77,6 @@ poll_interval_seconds: 2
 # `/images/create` or `/videos/create` endpoints; the capabilities manifest
 # is derived from this list.
 workflows:
-  flux-2-klein:
-    file: "workflows/flux_2_klein.json"
-    description: "FLUX.2 Klein, multi-reference image generation with optional LoRAs."
-
   qwen-image-2-1-t2i-turbo:
     file: "workflows/qwen_image_2_1_t2i_turbo.json"
     description: "Qwen-Image 2.1 Turbo text-to-image, 8-step distilled schedule."
@@ -97,6 +93,16 @@ workflows:
   qwen-image-2-1-i2i-dwd:
     file: "workflows/qwen_image_2_1_i2i_dwd.json"
     description: "Qwen-Image 2.1 Turbo image edit with the Pruna DWD head (no VAE decode)."
+    max_wait_seconds: 1800
+
+  ideogram-4-6-dev-t2i:
+    file: "workflows/ideogram_4_6_dev_t2i.json"
+    description: "Ideogram 4.6 Dev INT8, 12-step text-to-image."
+    max_wait_seconds: 1800
+
+  ideogram-4-6-dev-i2i:
+    file: "workflows/ideogram_4_6_dev_i2i.json"
+    description: "Ideogram 4.6 Dev INT8, reference-driven image edit."
     max_wait_seconds: 1800
 
   p-image-oss-t2i-int8:

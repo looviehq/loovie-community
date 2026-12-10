@@ -50,7 +50,7 @@ H3_REF2V_WORKFLOWS = [
 ]
 
 ALL_WORKFLOWS = [
-    "flux-2-klein",
+    "qwen-image-2-1-t2i-turbo",
     "ltx23-t2v-fast",
     "ltx25-t2v-fast",
     "ltx25-ref2v-fast",

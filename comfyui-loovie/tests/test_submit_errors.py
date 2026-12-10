@@ -34,7 +34,7 @@ from comfyui_loovie.workflow_manager import (
 # ---------------------------------------------------------------------
 
 
-PRESENT = {"flux-2-klein-4b.safetensors"}
+PRESENT = {"ideogram46_dev_int8_convrot.safetensors"}
 
 
 def _graph(**inputs: Any) -> dict[str, Any]:
@@ -79,7 +79,7 @@ def test_gguf_file_found_through_comfyui_gguf_virtual_folder() -> None:
 def test_present_file_is_not_reported() -> None:
     assert (
         missing_model_files(
-            _graph(unet_name="flux-2-klein-4b.safetensors"),
+            _graph(unet_name="ideogram46_dev_int8_convrot.safetensors"),
             listing={"diffusion_models": PRESENT},
         )
         == []
