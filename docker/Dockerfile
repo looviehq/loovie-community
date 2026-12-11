@@ -5,7 +5,7 @@
 # implements the Loovie BYO contract (openapi/loovie-server.openapi.yaml).
 #
 # Targets a CUDA 12.4 NVIDIA GPU. amd64-only (no real arm64 GPU compute path
-# for ML inference, see Part J §J9 / [D24]). Pins ComfyUI to a tagged release
+# for ML inference, see Part J §J9 / [D24]). Pins ComfyUI to a known-good ref
 # and ComfyUI-LTXVideo to a known-good SHA; bump these manually as part of
 # release prep, not via Dependabot (Dependabot does not track upstream git).
 # ============================================================================
@@ -16,7 +16,10 @@ ARG UBUNTU_VERSION=22.04
 # ---- Stage 1: builder ----------------------------------------------------
 FROM nvidia/cuda:${CUDA_VERSION}-cudnn-runtime-ubuntu${UBUNTU_VERSION} AS builder
 
-ARG COMFYUI_REF=v0.46.4
+# ACE Music V1 Flash nodes landed after v0.48.2, so this is the support commit
+# (plus the low-VRAM and loop-depth fixes) rather than a tag. Move back to a
+# tagged release once one includes `AceMusicFlashGenerateABC`.
+ARG COMFYUI_REF=35415aed11de69d5aee991790e29648e3dabfacd
 ARG COMFYUI_LTX_REF=220e1d45aa0469f518e982102fca4dca92a61862
 ARG COMFYUI_GGUF_REF=6ea2651e7df66d7585f6ffee804b20e92fb38b8a
 ARG COMFYUI_HYPERFLOW_REF=20a22ab2b075f3c948eb5dba62637ff89fc0f363
@@ -44,10 +47,12 @@ RUN python3 -m venv /opt/venv
 ENV PATH="/opt/venv/bin:${PATH}"
 RUN pip install --upgrade pip wheel setuptools
 
-# Clone ComfyUI at the pinned ref. Shallow checkout because we only need the
-# tree, not history.
-RUN git clone --branch "${COMFYUI_REF}" --depth 1 \
-        https://github.com/comfyanonymous/ComfyUI.git /opt/comfyui
+# Clone ComfyUI at the pinned ref. Shallow fetch because we only need the
+# tree, not history. Fetching by ref works for a tag, branch or commit SHA.
+RUN git init /opt/comfyui \
+    && git -C /opt/comfyui remote add origin https://github.com/comfyanonymous/ComfyUI.git \
+    && git -C /opt/comfyui fetch --depth 1 origin "${COMFYUI_REF}" \
+    && git -C /opt/comfyui checkout FETCH_HEAD
 
 WORKDIR /opt/comfyui
 

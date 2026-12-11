@@ -31,7 +31,7 @@ max_wait_seconds: 1800
 # The extension ships a built-in catalogue (see src/comfyui_loovie/models.py)
 # covering Qwen-Image 2.1, Ideogram 4.6 Dev, FLUX 3 Klein, MiniMax H3 Image,
 # P-Image-OSS, MOSS-Image, LTX 2.3, LTX 2.5, Pika H3 Flex, Pika H3 Flex HD,
-# LongCat Video Avatar 1.6 and YuE2 music.
+# LongCat Video Avatar 1.6, and the YuE2 / ACE Music v1 Flash music models.
 # A model is only advertised when its workflow files are registered in
 # `workflows:` below AND it is listed (or no enabled list is given for its
 # modality). Add the workflow JSONs first, then enable the model here.
@@ -59,6 +59,7 @@ models:
       - longcat-avatar-1.6
     music:
       - yue2
+      - ace-music-flash
     sfx:
       - stable-audio-3
   defaults:
@@ -351,6 +352,16 @@ workflows:
   yue2-t2m-fast:
     file: "workflows/yue2_t2m_fast.json"
     description: "YuE2 text-to-music, full song with vocals from a style prompt and lyric sheet."
+    max_wait_seconds: 1800
+
+  ace-music-flash-t2m:
+    file: "workflows/ace_music_flash_t2m.json"
+    description: "ACE Music v1 Flash text-to-music, full song from a caption and lyric sheet with an ABC score plan."
+    max_wait_seconds: 1800
+
+  ace-music-flash-cover:
+    file: "workflows/ace_music_flash_cover.json"
+    description: "ACE Music v1 Flash score-driven cover: follows a caller-supplied ABC score instead of writing one."
     max_wait_seconds: 1800
 
   stable-audio-3-t2s-small:

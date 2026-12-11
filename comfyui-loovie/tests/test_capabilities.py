@@ -40,6 +40,8 @@ ALL_WORKFLOWS = [
     "ltx25-motion-fast",
     "ltx25-upscale-fast",
     "yue2-t2m-fast",
+    "ace-music-flash-t2m",
+    "ace-music-flash-cover",
 ]
 
 H3_WORKFLOWS = [
@@ -200,6 +202,35 @@ def test_only_yue2_yields_music_model_and_legacy_section() -> None:
     assert music["capabilities"] == ["t2m"]
     assert music["supportsVocals"] is True
     assert music["supportsInstrumental"] is True
+
+
+def test_only_ace_music_flash_yields_music_model_and_legacy_section() -> None:
+    manifest = build_capabilities_manifest(["ace-music-flash-t2m"], version="test")
+    assert "images" not in manifest
+    assert "ss_videos" not in manifest
+    model = manifest["models"]["music"][0]
+    assert model["id"] == "ace-music-flash"
+    assert model["default"] is True
+    assert model["capabilities"] == ["t2m"]
+    assert model["supportsVocals"] is True
+    assert model["supportsInstrumental"] is True
+    assert model["maxDurationSeconds"] == 600
+    # The cover workflow is not registered in this set, so the score
+    # capability and the cover variant are narrowed out.
+    assert model["supportsScore"] is False
+    assert [v["id"] for v in model["variants"]] == ["flash"]
+    music = manifest["music"]
+    assert music["capabilities"] == ["t2m"]
+    assert music["maxDurationSeconds"] == 600
+
+
+def test_ace_music_flash_advertises_score_when_the_cover_graph_is_registered() -> None:
+    manifest = build_capabilities_manifest(
+        ["ace-music-flash-t2m", "ace-music-flash-cover"], version="test"
+    )
+    model = manifest["models"]["music"][0]
+    assert model["supportsScore"] is True
+    assert [v["id"] for v in model["variants"]] == ["flash", "cover"]
 
 
 def test_pika_h3_flex_workflows_advertise_all_shipped_modes() -> None:
@@ -379,7 +410,7 @@ def test_repo_config_advertises_the_shipped_models() -> None:
         "hyperflow-h3-flash",
         "longcat-avatar-1.6",
     ]
-    assert [m["id"] for m in manifest["models"]["music"]] == ["yue2"]
+    assert [m["id"] for m in manifest["models"]["music"]] == ["yue2", "ace-music-flash"]
     assert [m["id"] for m in manifest["models"]["sfx"]] == ["stable-audio-3"]
 
 
@@ -438,6 +469,9 @@ def test_empty_manifest_conforms_to_openapi_schema(
         ["ltx23-fl2v-fast", "ltx23-fl2v-pro"],
         ["ideogram-4-6-dev-t2i", "ltx23-t2v-fast"],
         ["yue2-t2m-fast"],
+        ["ace-music-flash-t2m"],
+        ["ace-music-flash-cover"],
+        ["yue2-t2m-fast", "ace-music-flash-t2m"],
         ["stable-audio-3-t2s-small"],
         ["ideogram-4-6-dev-t2i", "yue2-t2m-fast"],
         ["yue2-t2m-fast", "stable-audio-3-t2s-small"],
@@ -451,6 +485,9 @@ def test_empty_manifest_conforms_to_openapi_schema(
         "fl2v-both",
         "image+video",
         "music",
+        "ace-music",
+        "ace-music-cover",
+        "music-both",
         "sfx",
         "image+music",
         "music+sfx",

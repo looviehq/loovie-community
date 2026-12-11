@@ -23,7 +23,7 @@ You will need a [HuggingFace account and read token](../docs/25-huggingface-and-
 
    Copy the output.
 3. **Deploy the template.** Import `docker/runpod-template.json` in the RunPod console (Settings → Templates → New). A one-click "Deploy to RunPod" button will appear in the docs once the template is published to RunPod's public catalogue.
-4. **Pick a GPU.** Per the compat note above: 4090 or 5090 for images; 5090 for video; a 24 GB card is enough for YuE2 music and Stable Audio 3 SFX. Pika H3 Flex and LTX 2.5 want 24–32 GB; run one large video model at a time.
+4. **Pick a GPU.** Per the compat note above: 4090 or 5090 for images; 5090 for video; a 24 GB card is enough for YuE2 music, ACE Music v1 Flash runs from 8 GB, and Stable Audio 3 SFX is small. Pika H3 Flex and LTX 2.5 want 24–32 GB; run one large video model at a time.
 5. **Set the two required secrets** when launching:
    - `LOOVIE_API_TOKEN`: the token from step 2.
    - `HF_TOKEN`: your HuggingFace read token.

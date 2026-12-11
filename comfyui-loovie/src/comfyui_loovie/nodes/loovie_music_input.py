@@ -5,7 +5,7 @@ music request fields (style prompt, lyrics, instrumental flag, seed,
 duration, mode) into this node before submitting the graph to ComfyUI, the
 same way `LoovieTextInput` carries the image/video prompt.
 
-Outputs (consumed by the YuE2 graph):
+Outputs (consumed by the YuE2 and ACE Music Flash graphs):
   0 `prompt`       STRING  — music style description. For an instrumental the
                              upstream style directive is folded in (see
                              `_instrumental_style`), because YuE2 is a song
@@ -24,6 +24,10 @@ Outputs (consumed by the YuE2 graph):
                              ComfyUI's queue-time validation. `YuE2GenerateMusic`
                              already forces off mode by itself when `abc` is
                              empty, which is exactly the instrumental path.
+  6 `score`        STRING  — caller-supplied ABC score, verbatim. The ACE Music
+                             Flash cover graph feeds it to
+                             `TextEncodeAceMusicFlash.abc`, so the model follows
+                             that melody/chords instead of writing its own.
 
 Instrumental is best effort on the YuE2 base checkpoint: the directive below is
 the recipe upstream publishes for it (multimodal-art-projection/YuE,
@@ -78,10 +82,15 @@ class LoovieMusicInput:
                 "seed": ("INT", {"default": -1}),
                 "duration": ("FLOAT", {"default": 120.0, "min": 1.0}),
             },
+            # Optional so graphs written before the score field existed keep
+            # validating: ComfyUI only requires the inputs a graph declares.
+            "optional": {
+                "score": ("STRING", {"default": "", "multiline": True}),
+            },
         }
 
-    RETURN_TYPES = ("STRING", "STRING", "BOOLEAN", "INT", "FLOAT", "STRING")
-    RETURN_NAMES = ("prompt", "lyrics", "abc_enabled", "seed", "duration", "mode")
+    RETURN_TYPES = ("STRING", "STRING", "BOOLEAN", "INT", "FLOAT", "STRING", "STRING")
+    RETURN_NAMES = ("prompt", "lyrics", "abc_enabled", "seed", "duration", "mode", "score")
     FUNCTION = "build"
     CATEGORY = "loovie"
 
@@ -92,7 +101,8 @@ class LoovieMusicInput:
         instrumental: bool,
         seed: int,
         duration: float,
-    ) -> tuple[str, str, bool, int, float, str]:
+        score: str = "",
+    ) -> tuple[str, str, bool, int, float, str, str]:
         return (
             _instrumental_style(prompt) if instrumental else prompt,
             "" if instrumental else lyrics,
@@ -100,6 +110,7 @@ class LoovieMusicInput:
             int(seed),
             float(duration),
             "off" if instrumental else "full",
+            str(score or ""),
         )
 
 

@@ -5,7 +5,7 @@ This guide walks through the **ComfyUI reference implementation** ([`comfyui-loo
 ## Prerequisites
 
 - **GPU.** NVIDIA, 24 GB VRAM or more (see [GPU compatibility in `30-runpod.md`](30-runpod.md#gpu-compatibility-tested-at-launch); image works on 4090/5090, video tested only on 5090).
-- **Disk.** Plan on **at least 410 GB free** for the full reference model set (`LOOVIE_KIND=all` is roughly 378 GB), plus headroom for intermediate decoded outputs, swap files, and ComfyUI's own cache. `LOOVIE_KIND=images` is roughly 124 GB, `LOOVIE_KIND=videos` roughly 244 GB, and `LOOVIE_KIND=music` roughly 7 GB. See [`MODELS.md`](MODELS.md) for the per-model breakdown.
+- **Disk.** Plan on **at least 410 GB free** for the full reference model set (`LOOVIE_KIND=all` is roughly 378 GB), plus headroom for intermediate decoded outputs, swap files, and ComfyUI's own cache. `LOOVIE_KIND=images` is roughly 124 GB, `LOOVIE_KIND=videos` roughly 244 GB, and `LOOVIE_KIND=music` roughly 11 GB. See [`MODELS.md`](MODELS.md) for the per-model breakdown.
 - **Python.** 3.10, 3.11, or 3.12.
 - **git.**
 - **A HuggingFace account and read token**: [`25-huggingface-and-gated-models.md`](25-huggingface-and-gated-models.md). You will need to accept a gated licence for at least one model. Do this first; the download will fail loudly if you skip it.
@@ -14,11 +14,11 @@ This guide walks through the **ComfyUI reference implementation** ([`comfyui-loo
 
 ### 1. Install ComfyUI
 
-We pin to the same upstream ref the Docker image uses (currently `v0.46.4`; MiniMax H3 Image needs `MiniMaxH3ImageConditioning` from 0.45.0, and Pruna's Qwen DWD variant needs 0.46).
+We pin to the same upstream ref the Docker image uses (currently the commit `35415aed`, just after `v0.48.2`; ACE Music v1 Flash needs its ACE Music Flash nodes, and MiniMax H3 Image and Pruna's Qwen DWD variant still need 0.45/0.46 features). Move back to a tag once one includes the ACE Music Flash nodes.
 
 ```sh
-git clone --branch v0.46.4 --depth 1 https://github.com/comfyanonymous/ComfyUI.git
-cd ComfyUI
+git clone https://github.com/comfyanonymous/ComfyUI.git
+cd ComfyUI && git checkout 35415aed11de69d5aee991790e29648e3dabfacd
 
 python3 -m venv .venv
 source .venv/bin/activate

@@ -59,6 +59,7 @@ and already describes the models we have validated in ComfyUI:
 | `pika-flex` ref2v | video | reference-to-video | official, turbo | 24 / 32 GB |
 | `hyperflow-h3-flash` | video | t2v, i2v, fl2v, ref2v | fast, flash, hq | 24 / 32 GB |
 | `yue2` | music | t2m | fast | 4 / 8 GB |
+| `ace-music-flash` | music | t2m | flash, cover | 8 / 16 GB |
 
 A model is advertised only when **its workflows are registered and it is
 enabled**:
@@ -68,7 +69,7 @@ models:
   enabled:
     image: [qwen-image-2.1, ideogram-4.6-dev]
     video: [ltx-2.5]
-    music: [yue2]
+    music: [yue2, ace-music-flash]
   defaults:
     image: qwen-image-2.1
     video: ltx-2.5

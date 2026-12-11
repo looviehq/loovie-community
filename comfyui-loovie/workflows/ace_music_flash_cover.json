@@ -1,0 +1,164 @@
+{
+  "1": {
+    "inputs": {
+      "ckpt_name": "ace_music_v1_flash_int8_convrot.safetensors"
+    },
+    "class_type": "CheckpointLoaderSimple",
+    "_meta": {
+      "title": "Load ACE Music v1 Flash"
+    }
+  },
+  "2": {
+    "inputs": {
+      "prompt": "",
+      "lyrics": "",
+      "instrumental": false,
+      "seed": -1,
+      "duration": 120,
+      "score": ""
+    },
+    "class_type": "LoovieMusicInput",
+    "_meta": {
+      "title": "Loovie Music Input"
+    }
+  },
+  "3": {
+    "inputs": {
+      "clip": [
+        "1",
+        1
+      ],
+      "caption": [
+        "2",
+        0
+      ],
+      "lyrics": [
+        "2",
+        1
+      ],
+      "duration": [
+        "2",
+        4
+      ],
+      "seed": [
+        "2",
+        3
+      ],
+      "use_abc": false,
+      "plan_mode": "generate",
+      "abc": [
+        "2",
+        6
+      ],
+      "plan_mode.plan_temperature": 1,
+      "plan_mode.plan_top_k": 30,
+      "plan_mode.plan_top_p": 0.9,
+      "plan_mode.plan_repetition_penalty": 1,
+      "plan_mode.plan_penalty_window": 0,
+      "music_temperature": 1,
+      "music_top_k": 100,
+      "music_top_p": 0.95,
+      "music_repetition_penalty": 1.2,
+      "music_penalty_window": 50,
+      "abc_temperature": 0.7,
+      "abc_top_k": 30,
+      "abc_top_p": 0.9,
+      "abc_repetition_penalty": 1.005,
+      "abc_penalty_window": 100,
+      "loop_depth": 2
+    },
+    "class_type": "TextEncodeAceMusicFlash",
+    "_meta": {
+      "title": "ACE Music Flash Follow Score"
+    }
+  },
+  "4": {
+    "inputs": {
+      "seconds": [
+        "3",
+        1
+      ],
+      "batch_size": 1
+    },
+    "class_type": "EmptyAceMusicFlashLatentAudio",
+    "_meta": {
+      "title": "Empty ACE Music Flash Latent"
+    }
+  },
+  "5": {
+    "inputs": {
+      "conditioning": [
+        "3",
+        0
+      ]
+    },
+    "class_type": "ConditioningZeroOut",
+    "_meta": {
+      "title": "Zero Out Negative"
+    }
+  },
+  "6": {
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "positive": [
+        "3",
+        0
+      ],
+      "negative": [
+        "5",
+        0
+      ],
+      "latent_image": [
+        "4",
+        0
+      ],
+      "seed": [
+        "2",
+        3
+      ],
+      "steps": 15,
+      "cfg": 1,
+      "sampler_name": "ab3",
+      "scheduler": "simple",
+      "denoise": 1
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "Sample ACE Music Latent"
+    }
+  },
+  "7": {
+    "inputs": {
+      "samples": [
+        "6",
+        0
+      ],
+      "vae": [
+        "1",
+        2
+      ]
+    },
+    "class_type": "VAEDecodeAudio",
+    "_meta": {
+      "title": "VAE Decode Audio"
+    }
+  },
+  "8": {
+    "inputs": {
+      "audio": [
+        "7",
+        0
+      ],
+      "filename_prefix": "loovie",
+      "format": "mp3",
+      "format.quality": "320k"
+    },
+    "class_type": "SaveAudioAdvanced",
+    "_meta": {
+      "title": "Save Audio"
+    }
+  }
+}
