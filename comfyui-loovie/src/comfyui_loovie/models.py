@@ -128,6 +128,10 @@ class VariantSpec:
     max_reference_videos: int | None = None
     # Optional per-variant workflow-name suffix override; defaults to the id.
     workflow_suffix: str | None = None
+    # Whether this variant can follow a caller-supplied ABC score. Drives the
+    # music model's `supportsScore` flag: it is only advertised when an
+    # accepting variant's workflow is actually registered.
+    accepts_score: bool = False
 
 
 @dataclass(frozen=True)
@@ -177,6 +181,9 @@ class ModelSpec:
     max_duration_seconds: int = 240
     supports_vocals: bool = True
     supports_instrumental: bool = True
+    # Whether the music graph can follow a caller-supplied ABC score instead
+    # of writing its own (a cover of that score's melody and chords).
+    supports_score: bool = False
     supports_negative_prompt: bool = True
     # Image models only: honour the requested 1K/2K/4K resolution by scaling
     # the canvas (see `helpers.aspect_ratio.IMAGE_RESOLUTION_AREAS`) instead of
@@ -722,6 +729,49 @@ CATALOG: tuple[ModelSpec, ...] = (
         residency_group="yue2",
         default=True,
     ),
+    # ACE Music Flash's nodes landed after ComfyUI v0.48.2; the Docker pin is
+    # the support commit until the next tagged release.
+    ModelSpec(
+        id="ace-music-flash",
+        modality="music",
+        label="ACE Music v1 Flash",
+        description=(
+            "ACE Music v1 Flash text-to-music: a full song with vocals or an "
+            "instrumental render from a caption and optional lyric sheet, with "
+            "an editable ABC score and plan."
+        ),
+        capabilities=("t2m",),
+        variants=(
+            VariantSpec(
+                "flash",
+                "Flash",
+                "ACE Music v1 Flash INT8, 15-step ab3 recipe.",
+                default=True,
+            ),
+            VariantSpec(
+                "cover",
+                "Cover",
+                "Follow a supplied ABC score instead of writing one.",
+                accepts_score=True,
+            ),
+        ),
+        workflows={
+            ("t2m", "flash"): "ace-music-flash-t2m",
+            ("t2m", "cover"): "ace-music-flash-cover",
+        },
+        resolutions=(),
+        aspect_ratios=(),
+        # The graph caps a song at 600 s (10 minutes), 48 kHz stereo.
+        max_duration_seconds=600,
+        supports_vocals=True,
+        supports_instrumental=True,
+        supports_score=True,
+        prompt_char_limit=2000,
+        # ~6.9 GB INT8 checkpoint; upstream runs from 8 GB of GPU memory.
+        vram_gb=8,
+        recommended_vram_gb=16,
+        residency_group="ace-music-flash",
+    ),
     # ── video ──────────────────────────────────────────────────────────────
     _ltx("ltx-2.3", "ltx23", "2.3"),
     _ltx25(),
@@ -806,7 +856,13 @@ def _filter_to_available(spec: ModelSpec, registered: set[str]) -> ModelSpec | N
         for key, name in spec.workflows.items()
         if key[0] in modes and any(v.id == key[1] for v in variants)
     }
-    return replace(spec, capabilities=modes, variants=variants, workflows=workflows)
+    return replace(
+        spec,
+        capabilities=modes,
+        variants=variants,
+        workflows=workflows,
+        supports_score=spec.supports_score and any(variant.accepts_score for variant in variants),
+    )
 
 
 def _config_models(config: Mapping[str, Any] | None) -> Mapping[str, Any]:
@@ -953,6 +1009,7 @@ def model_descriptor(spec: ModelSpec, *, default: bool) -> dict[str, Any]:
         descriptor["maxDurationSeconds"] = spec.max_duration_seconds
         descriptor["supportsVocals"] = spec.supports_vocals
         descriptor["supportsInstrumental"] = spec.supports_instrumental
+        descriptor["supportsScore"] = spec.supports_score
         descriptor["promptCharLimit"] = spec.prompt_char_limit
         descriptor["variants"] = [
             {

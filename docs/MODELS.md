@@ -29,6 +29,7 @@ follow carry the detail and the links.
 | RealESRGAN x2plus | video (upscaler) | BSD-3-Clause | no | Permissive. |
 | Stable Audio 3 Small SFX | sfx | Stability AI community licence | no | Check the current Stability terms for your revenue band. |
 | YuE2 3B | music | CC BY-NC 4.0 + individual-creator permission | no | **Non-commercial**: fine for a person on their own machine, not for a company-operated service. |
+| ACE Music v1 Flash | music | ACE Music v1 Flash Community License | no | Commercial use allowed, but a music-generation service needs a separate written licence; attribution to acemusic.ai is required. |
 
 The downloader (`docker/download_models.sh`) reads [`docker/models.manifest`](../docker/models.manifest) and pulls the files from the HuggingFace repos below. Some of these are **gated**, meaning HuggingFace requires you to accept the licence on the web UI while logged in before the download will succeed. See [`25-huggingface-and-gated-models.md`](25-huggingface-and-gated-models.md).
 
@@ -465,6 +466,51 @@ The downloader skips files that are already present, so it is safe to re-run aft
   writes the song's end token, so a song whose structure finishes early ends
   well before the requested length.
 
+### ACE Music v1 Flash
+
+- **Purpose:** text-to-music for the `t2m` capability. Writes a full song with
+  vocals or an instrumental from a caption and optional lyric sheet, up to
+  600 s (10 minutes) of 48 kHz stereo, in 30 languages.
+- **HuggingFace repo:** [`Comfy-Org/ACE-Music-V1-Flash`](https://huggingface.co/Comfy-Org/ACE-Music-V1-Flash)
+  (`checkpoints/ace_music_v1_flash_int8_convrot.safetensors` path in the
+  manifest; the upstream weights are
+  [`ACE-Music/ACE-Music-V1-Flash`](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash)).
+- **Upstream:** [ACE Music / TimeDomain](https://github.com/ACE-Music/ACE-Music-V1-Flash),
+  [project page](https://acemusic.ai/acemusic-v1-flash/).
+- **Licence:** [ACE Music v1 Flash Community License Agreement](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE)
+  (Copyright © 2026 TimeDomain, Inc.). Commercial use is permitted, but: a
+  service whose main purpose is generating music needs a **separate written
+  licence**; annual revenue above **USD 500,000** must be reported within 30
+  days; and any product or service that uses the model must show an
+  **"ACE Music" link to <https://acemusic.ai>**. The language model derives from
+  Qwen3.5-2B-Base (Apache-2.0); the rest is under the community licence. Read
+  the agreement before operating it for others.
+- **Files:** `ace_music_v1_flash_int8_convrot.safetensors` (one checkpoint that
+  carries the language model, DiT and audio decoder; `CheckpointLoaderSimple`
+  exposes it as MODEL + CLIP + VAE).
+- **Approx size:** ~6.9 GB.
+- **Capabilities:** vocals + accompaniment or instrumental, 30 languages,
+  editable ABC score and YAML plan (bpm / key / metre / language), and a
+  15-step `ab3` sampling recipe. The ComfyUI graph generates the score with
+  `AceMusicFlashGenerateABC`, turns it into music tokens + conditioning with
+  `TextEncodeAceMusicFlash`, then samples and decodes. An empty lyric sheet is
+  the instrumental path.
+- **Score-driven cover:** the `cover` variant skips the ABC writer and feeds a
+  caller-supplied ABC score straight into `TextEncodeAceMusicFlash`, so the
+  model follows that melody and chords (the `score` field on
+  `/music/create`, advertised as `supportsScore`). The score can come from a
+  transcription tool such as SheetSage2; this server does not transcribe audio
+  itself, and the graph has no reference-audio or timbre input.
+- **Not available here:** reference-audio / timbre cover, retake, section
+  repaint, stem separation and voice clone. The upstream `acemusic` program can
+  cover from a song and retake, but it is a separate runtime; these ComfyUI
+  nodes expose none of those inputs, and the open Flash model documents no
+  repaint, stems or voice cloning.
+- **Planning VRAM:** 8 GB minimum, 16 GB recommended.
+- **ComfyUI requirement:** the `AceMusicFlash*` nodes landed after
+  `v0.48.2`; the Docker image and quickstart pin the support commit until a
+  tagged release includes them.
+
 ## Disk budget
 
 These are **downloaded sizes**. Add roughly 5 to 10 GB of headroom for ComfyUI's cache, intermediate decoded outputs, swap files, and OS overhead. Plan a real disk budget that's higher than the downloaded total, especially on cloud-rented disks where you can't grow the volume on demand.
@@ -476,11 +522,11 @@ These are **downloaded sizes**. Add roughly 5 to 10 GB of headroom for ComfyUI's
 | `videos` (LTX-2.3 main + LoRA + Gemma encoder + upscaler + ESRGAN) | ~70 GB | 80 GB |
 | `videos` + Pika H3 Flex + HD | ~166 GB | 180 GB |
 | `videos` + Pika H3 Flex + HD + HyperFlow H3 Flash | ~191 GB | 210 GB |
-| `music` (YuE2 3B int8) | ~4 GB | 8 GB |
+| `music` (YuE2 3B int8 + ACE Music v1 Flash) | ~11 GB | 16 GB |
 | `sfx` (Stable Audio 3 Small SFX + T5Gemma) | ~3.4 GB | 8 GB |
-| `all` (current video manifest + image + audio) | ~262 GB | 285 GB |
+| `all` (current video manifest + image + audio) | ~269 GB | 292 GB |
 
-Per-file approximate sizes used above: Ideogram 4.6 INT8 bundle ~19 GB (backbone + Qwen3-VL encoder + VAE), LTX-2.3 22B main fp8 ~22 GB, LTX-2.3 22B distilled LoRA ~35 GB, Gemma-3 12B fp8 ~12 GB, LTX-2.3 spatial upscaler ~1 GB, RealESRGAN ~64 MB, Pika H3 base + adapters ~46 GB, HyperFlow H3 Flash Q4_K_M transformers ~18 GB plus the shared 15.7 GB text encoder and ~10 GB of VAEs, MiniMax H3 Image INT8 DiT + image VAE ~22 GB (the Qwen3-VL encoder is the shared 15.7 GB H3 one), YuE2 3B int8 ~3.7 GB. These are rough figures from Comfy-Org's published builds; the exact bytes on disk depend on which point release of each repo you fetch. The truthful source of truth is what HuggingFace serves to your token; treat the numbers above as planning aids, not contracts.
+Per-file approximate sizes used above: Ideogram 4.6 INT8 bundle ~19 GB (backbone + Qwen3-VL encoder + VAE), LTX-2.3 22B main fp8 ~22 GB, LTX-2.3 22B distilled LoRA ~35 GB, Gemma-3 12B fp8 ~12 GB, LTX-2.3 spatial upscaler ~1 GB, RealESRGAN ~64 MB, Pika H3 base + adapters ~46 GB, HyperFlow H3 Flash Q4_K_M transformers ~18 GB plus the shared 15.7 GB text encoder and ~10 GB of VAEs, MiniMax H3 Image INT8 DiT + image VAE ~22 GB (the Qwen3-VL encoder is the shared 15.7 GB H3 one), YuE2 3B int8 ~3.7 GB, ACE Music v1 Flash INT8 ~6.9 GB. These are rough figures from Comfy-Org's published builds; the exact bytes on disk depend on which point release of each repo you fetch. The truthful source of truth is what HuggingFace serves to your token; treat the numbers above as planning aids, not contracts.
 
 ## Adding a new model in a PR
 

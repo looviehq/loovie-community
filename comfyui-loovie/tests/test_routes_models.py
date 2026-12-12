@@ -58,6 +58,39 @@ def test_unknown_model_raises_a_stable_code() -> None:
         raise AssertionError("expected ModelRequestError")
 
 
+def test_ace_cover_variant_resolves_to_the_score_graph() -> None:
+    spec, variant, workflow, mode = _resolve_model_request(
+        {"model": "ace-music-flash", "variant": "cover"},
+        "ace-music-flash-t2m",
+        "music",
+    )
+    assert spec is not None and spec.id == "ace-music-flash"
+    assert variant is not None and variant.id == "cover"
+    assert workflow == "ace-music-flash-cover"
+    assert mode == "t2m"
+
+
+def test_inject_music_inputs_carries_the_score() -> None:
+    from comfyui_loovie.server.routes import _inject_music_inputs
+
+    workflow = {"1": {"class_type": "LoovieMusicInput", "inputs": {}}}
+    _inject_music_inputs(
+        workflow,
+        {
+            "prompt": "jazz trio",
+            "lyrics": "[Verse]\nwords",
+            "instrumental": False,
+            "seed": 5,
+            "duration": 30,
+            "score": "X:1\nK:C",
+        },
+    )
+    inputs = workflow["1"]["inputs"]
+    assert inputs["score"] == "X:1\nK:C"
+    assert inputs["seed"] == 5
+    assert inputs["duration"] == 30.0
+
+
 def test_explicit_workflow_is_an_escape_hatch() -> None:
     spec, variant, workflow, mode = _resolve_model_request(
         {"workflow": "my-custom-graph", "mode": "t2v"},

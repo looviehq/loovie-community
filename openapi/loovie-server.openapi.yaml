@@ -156,7 +156,8 @@ tags:
     description: >-
       Text-to-music generation (vocals + accompaniment, or instrumental).
       Required only if your /loovie/capabilities advertises a `music` section.
-      The reference workflow is YuE2; the contract is model-agnostic.
+      The reference workflows are YuE2 and ACE Music v1 Flash; the contract is
+      model-agnostic.
   - name: Upload
     description: Operator-side helper for staging input references.
 components:
@@ -634,6 +635,9 @@ components:
           type: boolean
         supportsInstrumental:
           type: boolean
+        supportsScore:
+          type: boolean
+          default: false
         promptCharLimit:
           type: integer
           minimum: 1
@@ -855,10 +859,10 @@ components:
       type: object
       description: >-
         Text-to-music generation capabilities. Omit this object entirely if the
-        server has no music workflows. The reference model is YuE2 (vocals +
-        accompaniment from a style prompt and lyric sheet), but the contract is
-        model-agnostic: any backend that renders the requested duration of audio
-        is valid.
+        server has no music workflows. The reference models are YuE2 and ACE
+        Music v1 Flash (vocals + accompaniment from a caption/style prompt and
+        lyric sheet), but the contract is model-agnostic: any backend that
+        renders the requested duration of audio is valid.
       required:
         - capabilities
         - maxDurationSeconds
@@ -874,9 +878,9 @@ components:
           type: integer
           minimum: 1
           description: >-
-            Longest single render the server accepts, in whole seconds (YuE2
-            reference: full songs up to ~240s). The app clamps the requested
-            duration to this value.
+            Longest single render the server accepts, in whole seconds
+            (reference: YuE2 full songs up to ~240s, ACE Music v1 Flash up to
+            600s). The app clamps the requested duration to this value.
         supportsVocals:
           type: boolean
           description: Whether the server can render sung vocals from lyrics.
@@ -887,6 +891,13 @@ components:
             YuE2 reference honours it on a best-effort basis (no lyric sheet, no
             ABC plan, and the upstream no-vocals style directive), because the
             base checkpoint is a song model that can still sing without lyrics.
+            ACE Music v1 Flash treats an empty lyric sheet as instrumental.
+        supportsScore:
+          type: boolean
+          default: false
+          description: >-
+            Whether the server accepts a caller-supplied ABC score and follows
+            it (score-driven generation / cover) instead of writing its own.
         promptCharLimit:
           type: integer
           minimum: 1
@@ -1382,6 +1393,15 @@ components:
           description: >-
             Lyric sheet with section tags (e.g. [Verse], [Chorus]). Omit or
             empty for instrumental renders.
+        score:
+          type: string
+          maxLength: 100000
+          description: >-
+            Optional ABC score. When the selected model advertises
+            `supportsScore`, the backend follows this score instead of writing
+            its own, which turns the request into a cover of the score's
+            melody and chords. The `cover` variant of ACE Music v1 Flash
+            requires it.
         instrumental:
           type: boolean
           description: >-

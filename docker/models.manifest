@@ -115,6 +115,9 @@ video	Comfy-Org/LongCat-Video-Avatar	vae/wan_2.1_vae.safetensors	wan_2.1_vae.saf
 # --- Music: YuE2 (~3.7 GB) ---------------------------------------------------
 music	Comfy-Org/YuE2	checkpoints/yue2_3b_int8_convrot.safetensors	yue2_3b_int8_convrot.safetensors	checkpoints	yue2
 
+# --- Music: ACE Music v1 Flash (~6.9 GB) -------------------------------------
+music	Comfy-Org/ACE-Music-V1-Flash	checkpoints/ace_music_v1_flash_int8_convrot.safetensors	ace_music_v1_flash_int8_convrot.safetensors	checkpoints	ace-music-flash
+
 # --- SFX: Stable Audio 3 Small SFX (~3.4 GB) --------------------------------
 music	Comfy-Org/stable-audio-3	checkpoints/stable_audio_3_small_sfx.safetensors	stable_audio_3_small_sfx.safetensors	checkpoints	stable-audio-3
 music	Comfy-Org/stable-audio-3	text_encoders/t5gemma_b_b_ul2.safetensors	t5gemma_b_b_ul2.safetensors	text_encoders	stable-audio-3

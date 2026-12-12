@@ -61,6 +61,10 @@ VERSION = "0.6.0"
 # boundary rather than silently trimmed.
 MUSIC_PROMPT_CHAR_LIMIT = 2000
 
+# ABC scores are longer than prompts (a full song's melody + chords), so they
+# get their own, generous cap.
+MUSIC_SCORE_CHAR_LIMIT = 100000
+
 # SFX prompts are short descriptions, not lyric sheets. The cap mirrors the
 # app-side SFX DTO bound.
 SFX_PROMPT_CHAR_LIMIT = 2000
@@ -450,6 +454,7 @@ def _inject_music_inputs(workflow: dict[str, Any], body: dict[str, Any]) -> None
     prompt = str(body.get("prompt", "") or "")
     lyrics = str(body.get("lyrics", "") or "")
     instrumental = bool(body.get("instrumental", False))
+    score = str(body.get("score", "") or "")
 
     for node in workflow.values():
         if node.get("class_type", "") != "LoovieMusicInput":
@@ -459,6 +464,7 @@ def _inject_music_inputs(workflow: dict[str, Any], body: dict[str, Any]) -> None
         inputs["lyrics"] = lyrics
         inputs["instrumental"] = instrumental
         inputs["seed"] = int(body.get("seed", -1))
+        inputs["score"] = score
         duration = body.get("duration")
         if duration is not None:
             inputs["duration"] = float(duration)
@@ -516,6 +522,9 @@ _MODEL_ERROR_MESSAGES: dict[str, str] = {
     "CONTEXT_UNSUPPORTED": "That context length is outside this model's limits.",
     "CAMERA_MOTION_UNSUPPORTED": "That camera move is not supported by this model.",
     "KEEP_ORIGINAL_AUDIO_UNSUPPORTED": "Only edit and motion can keep the source audio.",
+    "SCORE_REQUIRED": "This music variant requires an ABC score.",
+    "SCORE_UNSUPPORTED": "That music model cannot follow a supplied ABC score.",
+    "SCORE_TOO_LONG": "The ABC score is too long.",
 }
 
 
@@ -817,6 +826,36 @@ async def _setup_and_submit(
         except ModelRequestError as exc:
             return None, web.json_response(
                 {"code": 400, "msg": exc.message, "fail_code": exc.code},
+                status=400,
+            )
+
+    if modality == "music":
+        score = str(body.get("score", "") or "")
+        if len(score) > MUSIC_SCORE_CHAR_LIMIT:
+            return None, web.json_response(
+                {
+                    "code": 400,
+                    "msg": _MODEL_ERROR_MESSAGES["SCORE_TOO_LONG"],
+                    "fail_code": "SCORE_TOO_LONG",
+                },
+                status=400,
+            )
+        if spec is not None and score.strip() and not spec.supports_score:
+            return None, web.json_response(
+                {
+                    "code": 400,
+                    "msg": _MODEL_ERROR_MESSAGES["SCORE_UNSUPPORTED"],
+                    "fail_code": "SCORE_UNSUPPORTED",
+                },
+                status=400,
+            )
+        if variant is not None and variant.id == "cover" and not score.strip():
+            return None, web.json_response(
+                {
+                    "code": 400,
+                    "msg": _MODEL_ERROR_MESSAGES["SCORE_REQUIRED"],
+                    "fail_code": "SCORE_REQUIRED",
+                },
                 status=400,
             )
 

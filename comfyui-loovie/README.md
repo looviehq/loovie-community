@@ -122,7 +122,8 @@ refs; bare-metal installs must clone them next to `loovie`.
 
 `minimax-h3-image-*` runs entirely on core ComfyUI nodes, but needs **ComfyUI
 0.45.0** or newer for `MiniMaxH3ImageConditioning`; the Docker image and the
-quickstart both pin `v0.46.4` (Pruna's DWD nodes need 0.46).
+quickstart pin the commit `35415aed` (just after `v0.48.2`) because the ACE
+Music Flash nodes are newer than the last tag (Pruna's DWD nodes need 0.46).
 
 `pika-flex-ref2v-codecopsd*` additionally needs the
 [`ComfyUI-CodecOPSD`](https://github.com/Kiteretsu77/CodecOPSD) pack in

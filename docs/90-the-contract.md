@@ -416,13 +416,18 @@ your server").
   "lyrics": "[Verse]\n...",     // omit or empty for instrumental
   "instrumental": false,
   "duration": 180,              // seconds, <= maxDurationSeconds
-  "seed": -1
+  "seed": -1,
+  // Optional ABC score, only for models advertising `supportsScore`
+  // (ACE Music v1 Flash). Its `cover` variant requires it:
+  "score": "X:1\nK:C\nM:4/4\n..."
 }
 ```
 
 Same response envelope and status poll as the other modalities
 (`/music/status?taskId=...`). Music model selection is model-scoped exactly
-like image/video: the server maps `model` + `variant` to its own workflow.
+like image/video: the server maps `model` + `variant` to its own workflow. A
+supplied `score` is rejected unless the selected model advertises
+`supportsScore`.
 
 ### `POST /sfx/create` (Bearer, conditional on `sfx`)
 

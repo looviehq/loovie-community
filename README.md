@@ -25,13 +25,14 @@ open https://github.com/looviehq/loovie-community/blob/main/docs/30-runpod.md
 
 # B. Run on your own GPU using the reference workflows we ship.
 #    Qwen-Image 2.1 and Ideogram 4.6 Dev images work on 4090/5090/GB10; LTX 2.5 video on 5090; YuE2
-#    music on a 24 GB card. Pika H3 Flex works with the shipped ComfyUI graphs
-#    (official/turbo/HD/CodecOPSD; ~74 GB of shared base weights).
-#    Pick only the models your card can hold (one large video model at a
-#    time on 24–32 GB):
+#    music on a 24 GB card, ACE Music v1 Flash music from 8 GB. Pika H3 Flex works
+#    with the shipped ComfyUI graphs (official/turbo/HD/CodecOPSD; ~74 GB of
+#    shared base weights). Pick only the models your card can hold (one large
+#    video model at a time on 24–32 GB):
 #      python loovie-community/comfyui-loovie/scripts/models.py recommend --vram 32
-git clone --branch v0.46.4 --depth 1 https://github.com/comfyanonymous/ComfyUI.git
-cd ComfyUI && python3 -m venv .venv && source .venv/bin/activate
+git clone https://github.com/comfyanonymous/ComfyUI.git
+cd ComfyUI && git checkout 35415aed11de69d5aee991790e29648e3dabfacd
+python3 -m venv .venv && source .venv/bin/activate
 pip install --extra-index-url https://download.pytorch.org/whl/cu124 torch torchvision torchaudio
 pip install -r requirements.txt
 git clone https://github.com/looviehq/loovie-community.git
@@ -87,7 +88,7 @@ The Loovie app speaks these capability modes. The "Reference workflow" column sh
 | Video extend | `extend` | LTX 2.5 fast (**shipped**; start or end continuation) |
 | Motion control | `motion` | LTX 2.5 fast (**shipped**; follows a reference clip) |
 | Video upscale | `upscale` | LTX 2.5 fast (**shipped**; 2× latent upscale + refine, keeps source audio) |
-| Text → music | `t2m` | YuE2 (**shipped**) |
+| Text → music | `t2m` | YuE2 (**shipped**), ACE Music v1 Flash (**shipped**; optional ABC score cover) |
 | Text → sound effect | `t2s` | Stable Audio 3 Small SFX (**shipped**) |
 
 **Catalogue vs shipped.** A catalogue entry carries the model's modes, variants,
@@ -95,19 +96,20 @@ reference limits, audio policy and VRAM hint, but `comfyui-loovie` only
 *advertises* it when its workflow JSONs are registered and the model is enabled
 in `config.yaml`. Graphs ship for every model in the checked-in `config.yaml`
 (Qwen-Image 2.1, Ideogram 4.6 Dev, FLUX 3 Klein, MiniMax H3 Image, LTX 2.5,
-Pika H3 Flex / HD, HyperFlow H3 Flash, YuE2, Stable Audio 3); the `defaults`
-block picks Qwen-Image 2.1 and LTX 2.5. LTX‑2.3 stays a legacy/pro opt-in and
-MOSS-Image still needs a graph. Each model needs its own weights on disk —
-`python comfyui-loovie/scripts/models.py list` shows what the catalogue knows.
-See [`docs/80-adding-a-workflow.md`](docs/80-adding-a-workflow.md) for the
+Pika H3 Flex / HD, HyperFlow H3 Flash, YuE2, ACE Music v1 Flash, Stable Audio 3);
+the `defaults` block picks Qwen-Image 2.1 and LTX 2.5. LTX‑2.3 stays a legacy/pro
+opt-in and MOSS-Image still needs a graph. Each model needs its own weights on
+disk; `python comfyui-loovie/scripts/models.py list` shows what the catalogue
+knows. See [`docs/80-adding-a-workflow.md`](docs/80-adding-a-workflow.md) for the
 recipe.
 
-> **ComfyUI 0.46.4.** The pinned ComfyUI ref (Docker and quickstart) is now
-> `v0.46.4`: MiniMax H3 Image needs 0.45.0 (`MiniMaxH3ImageConditioning`) and
-> Pruna's DWD variant needs 0.46 (`PrunaLoadDWDHead` / `PrunaDWDDecode`).
-> Re-run `comfyui-loovie/scripts/validate_workflows.py` against the pinned
-> release before relying on a bump. A server older than 0.46 cannot run the DWD
-> variant; one older than 0.45 cannot load H3 Image.
+> **ComfyUI pin.** The Docker image and quickstart pin the ComfyUI commit
+> `35415aed` (just after `v0.48.2`): ACE Music v1 Flash needs
+> `AceMusicFlashGenerateABC` and friends, which landed on 2026-12-11 and are not
+> in a tagged release yet. MiniMax H3 Image needs 0.45.0+ and Pruna's DWD variant
+> needs 0.46+. Move the pin back to a tag once one includes the ACE Music Flash
+> nodes, and re-run `comfyui-loovie/scripts/validate_workflows.py` against it
+> before relying on the bump.
 
 ### Multiple models on one server
 
@@ -115,7 +117,7 @@ recipe.
 modality** (`models.images`, `models.ss_videos`, `models.music`, `models.sfx`).
 The app picks a model and one of its model-scoped variants; a server can offer
 Pika H3 Flex (official / turbo / HD), LTX 2.5 (fast), Qwen-Image 2.1, FLUX 3
-Klein, MOSS-Image, YuE2 and Stable Audio 3 at once. The old flat `images` / `ss_videos` / `music`
+Klein, MOSS-Image, YuE2, ACE Music v1 Flash and Stable Audio 3 at once. The old flat `images` / `ss_videos` / `music`
 blocks are still emitted as a v1 compatibility view of the default model for
 released app builds; they are omitted when the default cannot be expressed in v1
 (for example H3's 480p/768p).
@@ -125,7 +127,7 @@ models:
   enabled:
     image: [qwen-image-2.1, ideogram-4.6-dev]
     video: [ltx-2.5]
-    music: [yue2]
+    music: [yue2, ace-music-flash]
   defaults:
     image: qwen-image-2.1
     video: ltx-2.5
@@ -151,6 +153,7 @@ which models fit your card.
 | Pika H3 Flex | video | t2v, i2v, fl2v, ref2v | 24 / 32 GB |
 | Pika H3 Flex HD | video | t2v, i2v, fl2v | 24 / 32 GB |
 | YuE2 | music | t2m | 4 / 8 GB |
+| ACE Music v1 Flash | music | t2m | 8 / 16 GB |
 | Stable Audio 3 Small SFX | sfx | t2s | 4 / 8 GB |
 
 These are planning figures; a 24 GB card running two large video models will
@@ -171,6 +174,14 @@ swap. Keep one video model resident at a time below ~48 GB.
 > [MODEL_LICENSE](https://github.com/multimodal-art-projection/YuE/blob/main/MODEL_LICENSE)).
 > The contract itself is model-agnostic; swap in any music backend whose
 > licence you can honour.
+>
+> **ACE Music v1 Flash licensing.** The weights use the ACE Music v1 Flash
+> Community License Agreement (Copyright © 2026 TimeDomain, Inc.). Commercial
+> use is allowed, but a service whose main purpose is music generation needs a
+> separate written licence, annual revenue above USD 500k must be reported, and
+> any product or service using the model must show the "ACE Music" link to
+> [acemusic.ai](https://acemusic.ai). Read
+> [`docs/MODELS.md`](docs/MODELS.md) before operating it for others.
 
 **You can also bring your own inference backend.** ComfyUI is the reference we publish (`comfyui-loovie/`), but anything that speaks the contract is valid: Wan2GP, a hand-rolled FastAPI / Express / Go server, a different node-graph engine, etc. We ship a minimal FastAPI example at [`examples/minimal-server/`](examples/minimal-server/) precisely so you can see how short the non-Comfy path can be. **The contract is the line, not the implementation.**
 
