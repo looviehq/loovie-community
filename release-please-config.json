@@ -56,6 +56,13 @@
           "jsonpath": "$.version"
         }
       ]
+    },
+    "packages/byo-mcp": {
+      "release-type": "python",
+      "package-name": "loovie-byo-mcp",
+      "component": "byo-mcp",
+      "include-component-in-tag": true,
+      "changelog-path": "CHANGELOG.md"
     }
   }
 }
