@@ -250,7 +250,7 @@ v2 servers also emit the v1 compatibility sections for released app builds.
 - [ ] ComfyUI registry publication
 - [ ] Multi‑shot video
 - [ ] Local LLM endpoints
-- [ ] MCP server example
+- [x] MCP server for the BYO contract ([packages/byo-mcp](packages/byo-mcp))
 
 ## Contributing
 

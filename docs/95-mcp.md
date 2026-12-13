@@ -1,0 +1,70 @@
+# MCP in front of your BYO server
+
+The MCP adapter turns the [BYO contract](90-the-contract.md) into tools an agent can call: `generate_image`, `generate_video`, `generate_music`, `generate_sfx`, plus task and upload helpers. It lives in [`packages/byo-mcp/`](../packages/byo-mcp/) and speaks the standard Model Context Protocol over stdio or Streamable HTTP.
+
+It is optional. The Loovie app drives your server directly over HTTP; MCP is for agents (Claude Code, Claude Desktop, Cursor, VS Code, OpenCode, ...).
+
+## Capabilities drive the tools
+
+The adapter reads `GET /loovie/capabilities` with `x-loovie-byo-contract: 3` and registers only what your server advertises:
+
+- a server with no `music` section gets no `generate_music` tool;
+- a model's `capabilities`, `variants`, `resolution`, `aspectRatios`, `durations`, reference counts, `cameraMotions`, audio policy and prompt limit become that tool's enums, bounds and descriptions;
+- `referencesExcludeFrames`, source-video modes, retake/extend limits and `supportsKeepOriginalAudio` become pre-flight validation rules.
+
+Requests are validated locally against the selected model before they are sent, using the contract's own `fail_code` vocabulary. The server validates them again; it is the final authority.
+
+## Run it
+
+The embedded route is the simplest path: install the package next to `comfyui-loovie` and restart the server. It mounts at `/mcp` on the same port, with the same bearer token and lifecycle.
+
+```sh
+pip install loovie-byo-mcp
+```
+
+For a standalone process:
+
+```sh
+# stdio (most local clients)
+uvx --from loovie-byo-mcp loovie-byo-mcp --url http://127.0.0.1:8188
+
+# Streamable HTTP at http://127.0.0.1:8189/mcp
+uvx --from loovie-byo-mcp loovie-byo-mcp-http --url http://127.0.0.1:8188
+```
+
+Configuration: `--url` / `LOOVIE_BYO_URL` (default `http://127.0.0.1:8188`), `--token` / `LOOVIE_API_TOKEN`, `--job-timeout` / `LOOVIE_BYO_JOB_TIMEOUT` (default 900s), `--poll-interval`, `--timeout`.
+
+Example client entry (Cursor, VS Code, OpenCode and friends):
+
+```json
+{
+  "mcpServers": {
+    "loovie-byo": {
+      "command": "uvx",
+      "args": ["--from", "loovie-byo-mcp", "loovie-byo-mcp", "--url", "http://127.0.0.1:8188"]
+    }
+  }
+}
+```
+
+Claude Desktop only speaks stdio, so use the `command` form above. Clients that accept a remote URL can point at `http://127.0.0.1:8188/mcp` instead.
+
+## What a generation call does
+
+`generate_*` creates the task, polls its status endpoint, streams MCP progress notifications (`progress`, elapsed, current node), and returns the result when it finishes. Pass `wait=false` to get the `taskId` immediately and resume with `wait_for_task`. `get_task_status` checks a task at any time; `kind` is remembered for tasks this process created, and required after a restart.
+
+Results: `data:` URIs come back as native image/audio content; served URLs come back as markdown plus a resource link. Failures return the server's `failCode`/`failMsg` with an actionable hint (for example `MODEL_FILES_MISSING` tells you to download the model on the server).
+
+## Security
+
+The MCP endpoint mirrors the contract's auth model: loopback callers may connect without a token, remote callers must present `Authorization: Bearer $LOOVIE_API_TOKEN`, and remote requests are refused when no token is configured (fail closed). The token is read from the environment or a CLI flag; it is never a tool parameter, so it does not end up in a conversation transcript.
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Tools missing after enabling a model | Call `refresh_capabilities` (or restart the client) - the tool list is rebuilt from the manifest. |
+| `Cannot reach the Loovie BYO server` | The BYO server is not running or the URL is wrong; check `curl $LOOVIE_BYO_URL/loovie/health`. |
+| `401 Unauthorized` | Set `LOOVIE_API_TOKEN` (or `--token`) to the server's token when connecting remotely. |
+| Generation times out in the client | The job keeps running server-side. Use `wait_for_task` with the returned task id, or raise `--job-timeout`. |
+| `MODEL_FILES_MISSING` | Download the checkpoint on the BYO server; see [`25-huggingface-and-gated-models.md`](25-huggingface-and-gated-models.md). |

@@ -41,8 +41,9 @@ We expect the 4090 to handle the `fast` video variant once we have more time on 
 10. [`80-adding-a-workflow.md`](80-adding-a-workflow.md), contribute a new workflow.
 11. [`85-editing-api-workflows.md`](85-editing-api-workflows.md), how to author or edit a workflow JSON.
 12. [`90-the-contract.md`](90-the-contract.md), human-readable mirror of the OpenAPI spec.
-13. [`MODELS.md`](MODELS.md), every model the reference implementation pulls, its license, gated status.
-14. [`H3-ACCELERATIONS.md`](H3-ACCELERATIONS.md), how the MiniMax H3 recipes get faster (few-step adapters, quantisation, CodecOPSD token pruning, Pruna's image models and Qwen DWD) and what is wired here.
+13. [`95-mcp.md`](95-mcp.md), drive your server from an agent with the MCP adapter.
+14. [`MODELS.md`](MODELS.md), every model the reference implementation pulls, its license, gated status.
+15. [`H3-ACCELERATIONS.md`](H3-ACCELERATIONS.md), how the MiniMax H3 recipes get faster (few-step adapters, quantisation, CodecOPSD token pruning, Pruna's image models and Qwen DWD) and what is wired here.
 
 ## Honest expectations
 

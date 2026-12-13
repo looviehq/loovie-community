@@ -133,6 +133,35 @@ CAPABILITIES: dict[str, Any] = {
                 "promptCharLimit": PROMPT_CHAR_LIMIT,
             }
         ],
+        "music": [
+            {
+                "id": "placeholder-music",
+                "label": "Placeholder Music",
+                "default": True,
+                "capabilities": ["t2m"],
+                "variants": [
+                    {"id": "default", "label": "Default", "default": True},
+                ],
+                "maxDurationSeconds": 240,
+                "supportsVocals": True,
+                "supportsInstrumental": True,
+                "promptCharLimit": 2000,
+            }
+        ],
+        "sfx": [
+            {
+                "id": "placeholder-sfx",
+                "label": "Placeholder SFX",
+                "default": True,
+                "capabilities": ["t2s"],
+                "variants": [
+                    {"id": "default", "label": "Default", "default": True},
+                ],
+                "maxDurationSeconds": 60,
+                "supportsNegativePrompt": True,
+                "promptCharLimit": 2000,
+            }
+        ],
     },
     # v1 compatibility view: released app builds read these.
     "images": {
