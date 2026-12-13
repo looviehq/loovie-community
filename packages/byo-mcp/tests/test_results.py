@@ -60,7 +60,7 @@ async def test_success_data_uri_image_becomes_image_content() -> None:
     image = blocks[1]
     assert image.type == "image"
     assert image.data == payload  # type: ignore[union-attr]
-    assert image.mimeType == "image/png"  # type: ignore[union-attr]
+    assert image.mime_type == "image/png"  # type: ignore[union-attr]
 
 
 async def test_success_data_uri_audio_becomes_audio_content() -> None:

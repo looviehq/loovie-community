@@ -186,7 +186,7 @@ class Toolset:
             description=(
                 "Check whether the Loovie BYO server is reachable, ready, and what phase it is in."
             ),
-            inputSchema={"type": "object", "properties": {}},
+            input_schema={"type": "object", "properties": {}},
         )
 
     def _capabilities_tool(self) -> types.Tool:
@@ -197,7 +197,7 @@ class Toolset:
                 "variants, resolutions, reference limits, durations and audio support. "
                 "This is the source of truth for what the server can do."
             ),
-            inputSchema={"type": "object", "properties": {}},
+            input_schema={"type": "object", "properties": {}},
         )
 
     def _refresh_tool(self) -> types.Tool:
@@ -207,7 +207,7 @@ class Toolset:
                 "Re-fetch the capability manifest from the BYO server and rebuild the "
                 "tool list. Use after changing the server's model config."
             ),
-            inputSchema={"type": "object", "properties": {}},
+            input_schema={"type": "object", "properties": {}},
         )
 
     def _status_tool(self) -> types.Tool:
@@ -216,7 +216,7 @@ class Toolset:
             description=(
                 "Poll one generation task and return its current state, progress and result."
             ),
-            inputSchema={
+            input_schema={
                 "type": "object",
                 "properties": {
                     "task_id": {
@@ -243,7 +243,7 @@ class Toolset:
                 "Wait for an existing generation task to finish, streaming progress, "
                 "and return the result."
             ),
-            inputSchema={
+            input_schema={
                 "type": "object",
                 "properties": {
                     "task_id": {
@@ -276,7 +276,7 @@ class Toolset:
                 "Stage a local file in the BYO server's input store and return a URL "
                 "usable in a later generation request. Provide either path or data_base64."
             ),
-            inputSchema={
+            input_schema={
                 "type": "object",
                 "properties": {
                     "path": {"type": "string", "description": "Local path to the file to upload."},
@@ -351,7 +351,7 @@ class Toolset:
                 "Generate an image on the Loovie BYO server. "
                 f"{_BLOCKING_NOTE}\n\nModels:\n{_model_lines(models)}"
             ),
-            inputSchema={"type": "object", "properties": props, "required": ["prompt"]},
+            input_schema={"type": "object", "properties": props, "required": ["prompt"]},
         )
 
     def _video_tool(self, caps: Capabilities) -> types.Tool:
@@ -507,7 +507,7 @@ class Toolset:
                 "Generate a single-shot video on the Loovie BYO server. "
                 f"{_BLOCKING_NOTE}\n\nModels:\n{_model_lines(models)}"
             ),
-            inputSchema={"type": "object", "properties": props, "required": ["prompt"]},
+            input_schema={"type": "object", "properties": props, "required": ["prompt"]},
         )
 
     def _music_tool(self, caps: Capabilities) -> types.Tool:
@@ -567,7 +567,7 @@ class Toolset:
                 "Generate music on the Loovie BYO server. "
                 f"{_BLOCKING_NOTE}\n\nModels:\n{_model_lines(models)}"
             ),
-            inputSchema={"type": "object", "properties": props, "required": ["prompt"]},
+            input_schema={"type": "object", "properties": props, "required": ["prompt"]},
         )
 
     def _sfx_tool(self, caps: Capabilities) -> types.Tool:
@@ -613,7 +613,7 @@ class Toolset:
                 "Generate a sound effect on the Loovie BYO server. "
                 f"{_BLOCKING_NOTE}\n\nModels:\n{_model_lines(models)}"
             ),
-            inputSchema={"type": "object", "properties": props, "required": ["prompt"]},
+            input_schema={"type": "object", "properties": props, "required": ["prompt"]},
         )
 
     # --- handlers -------------------------------------------------------
