@@ -96,6 +96,25 @@ def _manifest_models(path: Path | None) -> dict[str, set[str]]:
     return by_file
 
 
+def _manifest_model_kinds(path: Path | None) -> dict[str, str]:
+    """Map a manifest model id to its kind (image, video or music)."""
+
+    kinds: dict[str, str] = {}
+    if path is None:
+        return kinds
+    for line in path.read_text().splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        fields = line.split("\t")
+        if len(fields) < 6:
+            continue
+        kind = fields[0].strip()
+        model = fields[5].strip()
+        if kind and model:
+            kinds[model] = kind
+    return kinds
+
+
 def _folder_listing(models_root: Path) -> dict[str, set[str]]:
     listing: dict[str, set[str]] = {}
     for folders in _MODEL_FILES.MODEL_FILE_INPUTS.values():
@@ -245,8 +264,11 @@ def main() -> int:
 
     if download_models:
         models = ",".join(sorted(download_models))
+        kinds = _manifest_model_kinds(manifest_path)
+        wanted = {kinds[model] for model in download_models if model in kinds}
+        kind_arg = wanted.pop() if len(wanted) == 1 else "all"
         _log("Download the missing weights with:")
-        _log(f"  LOOVIE_KIND=videos LOOVIE_MODELS={models} bash docker/download_models.sh")
+        _log(f"  LOOVIE_KIND={kind_arg} LOOVIE_MODELS={models} bash docker/download_models.sh")
         _log("  (in Docker, run the same downloader as loovie-download-models)")
     _log(
         "See docs/MODELS.md for the full model list and docs/25-huggingface-and-gated-models.md "
