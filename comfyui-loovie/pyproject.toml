@@ -51,10 +51,6 @@ dev = [
   "referencing>=0.30",
   "types-PyYAML",
 ]
-# Optional: mounts the Loovie MCP endpoint at /mcp when installed.
-mcp = [
-  "loovie-byo-mcp>=0.1.0",
-]
 
 [tool.comfy]
 PublisherId  = "looviehq"

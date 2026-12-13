@@ -18,7 +18,7 @@ Environment variables: `LOOVIE_BYO_URL` (default `http://127.0.0.1:8188`), `LOOV
 
 ## Client setup
 
-Full per-client instructions live in [docs/95-mcp.md](https://github.com/looviehq/loovie-community/blob/main/docs/95-mcp.md). The common entries:
+Full per-client instructions live in [docs/95-mcp.md](../../docs/95-mcp.md). The common entries:
 
 ```sh
 # Claude Code (stdio)
