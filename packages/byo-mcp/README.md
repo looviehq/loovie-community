@@ -16,6 +16,42 @@ uvx --from loovie-byo-mcp loovie-byo-mcp-http --url http://127.0.0.1:8188
 
 Environment variables: `LOOVIE_BYO_URL` (default `http://127.0.0.1:8188`), `LOOVIE_API_TOKEN` (optional on loopback), `LOOVIE_BYO_JOB_TIMEOUT` (default 900s), `LOOVIE_BYO_MCP_PORT` (HTTP mode).
 
+## Client setup
+
+Full per-client instructions live in [docs/95-mcp.md](https://github.com/looviehq/loovie-community/blob/main/docs/95-mcp.md). The common entries:
+
+```sh
+# Claude Code (stdio)
+claude mcp add loovie-byo -- uvx --from loovie-byo-mcp loovie-byo-mcp --url http://127.0.0.1:8188
+
+# Claude Code (Streamable HTTP)
+claude mcp add --transport http loovie-byo http://127.0.0.1:8188/mcp
+```
+
+Claude Desktop (`claude_desktop_config.json`, stdio only):
+
+```json
+{
+  "mcpServers": {
+    "loovie-byo": {
+      "command": "uvx",
+      "args": ["--from", "loovie-byo-mcp", "loovie-byo-mcp", "--url", "http://127.0.0.1:8188"]
+    }
+  }
+}
+```
+
+OpenCode (`~/.config/opencode/opencode.json`):
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "loovie-byo": { "type": "remote", "url": "http://127.0.0.1:8188/mcp", "enabled": true }
+  }
+}
+```
+
 ## Tools
 
 Always available: `loovie_health`, `loovie_capabilities`, `refresh_capabilities`, `get_task_status`, `wait_for_task`, `upload_file`.

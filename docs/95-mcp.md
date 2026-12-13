@@ -34,7 +34,30 @@ uvx --from loovie-byo-mcp loovie-byo-mcp-http --url http://127.0.0.1:8188
 
 Configuration: `--url` / `LOOVIE_BYO_URL` (default `http://127.0.0.1:8188`), `--token` / `LOOVIE_API_TOKEN`, `--job-timeout` / `LOOVIE_BYO_JOB_TIMEOUT` (default 900s), `--poll-interval`, `--timeout`.
 
-Example client entry (Cursor, VS Code, OpenCode and friends):
+## Set up in your client
+
+Two connection styles:
+
+- **stdio**: the client launches `loovie-byo-mcp` as a subprocess. Works everywhere, including Claude Desktop.
+- **Streamable HTTP**: the client connects to a URL, either `http://127.0.0.1:8188/mcp` (embedded route) or the standalone `loovie-byo-mcp-http` URL. Supported by Claude Code, Cursor, OpenCode, VS Code, Continue and others.
+
+The examples assume `uvx` is on PATH. Without uv, `pipx install loovie-byo-mcp` (or `pip install loovie-byo-mcp`) and use `loovie-byo-mcp` as the command instead of `uvx --from loovie-byo-mcp loovie-byo-mcp`.
+
+### Claude Code
+
+```sh
+# stdio
+claude mcp add loovie-byo -- uvx --from loovie-byo-mcp loovie-byo-mcp --url http://127.0.0.1:8188
+
+# or Streamable HTTP
+claude mcp add --transport http loovie-byo http://127.0.0.1:8188/mcp
+```
+
+Add `--scope user` to make it available in every project. Verify with `/mcp` inside a session.
+
+### Claude Desktop
+
+Config file: macOS `~/Library/Application Support/Claude/claude_desktop_config.json`, Windows `%APPDATA%\Claude\claude_desktop_config.json`, Linux `~/.config/Claude/claude_desktop_config.json`. Claude Desktop only speaks stdio:
 
 ```json
 {
@@ -47,7 +70,97 @@ Example client entry (Cursor, VS Code, OpenCode and friends):
 }
 ```
 
-Claude Desktop only speaks stdio, so use the `command` form above. Clients that accept a remote URL can point at `http://127.0.0.1:8188/mcp` instead.
+Restart Claude Desktop afterwards.
+
+### OpenCode
+
+`~/.config/opencode/opencode.json` (or a project `opencode.json`). stdio:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "loovie-byo": {
+      "type": "local",
+      "command": ["uvx", "--from", "loovie-byo-mcp", "loovie-byo-mcp", "--url", "http://127.0.0.1:8188"],
+      "enabled": true
+    }
+  }
+}
+```
+
+or Streamable HTTP:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "loovie-byo": { "type": "remote", "url": "http://127.0.0.1:8188/mcp", "enabled": true }
+  }
+}
+```
+
+### Cursor
+
+`~/.cursor/mcp.json` (global) or `.cursor/mcp.json` (project). The stdio entry uses the same `mcpServers` shape as Claude Desktop; Cursor also accepts a remote URL:
+
+```json
+{
+  "mcpServers": {
+    "loovie-byo": { "url": "http://127.0.0.1:8188/mcp" }
+  }
+}
+```
+
+### VS Code (Copilot Chat)
+
+`.vscode/mcp.json` in the workspace. VS Code reads a top-level `servers` key:
+
+```json
+{
+  "servers": {
+    "loovie-byo": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["--from", "loovie-byo-mcp", "loovie-byo-mcp", "--url", "http://127.0.0.1:8188"]
+    }
+  }
+}
+```
+
+For HTTP use `{ "type": "http", "url": "http://127.0.0.1:8188/mcp" }`.
+
+### Continue
+
+`~/.continue/config.yaml`:
+
+```yaml
+mcpServers:
+  - name: loovie-byo
+    command: uvx
+    args: ["--from", "loovie-byo-mcp", "loovie-byo-mcp", "--url", "http://127.0.0.1:8188"]
+```
+
+Legacy `config.json` uses `experimental.modelContextProtocolServers` with `{ name, url }` for HTTP.
+
+### Cline
+
+Cline panel → MCP Servers → Configure (edits `cline_mcp_settings.json`):
+
+```json
+{
+  "mcpServers": {
+    "loovie-byo": {
+      "command": "uvx",
+      "args": ["--from", "loovie-byo-mcp", "loovie-byo-mcp", "--url", "http://127.0.0.1:8188"]
+    }
+  }
+}
+```
+
+### Any other MCP client
+
+Use the stdio command above, or `http://127.0.0.1:8188/mcp` when the client supports Streamable HTTP and the embedded route is installed.
 
 ## What a generation call does
 
