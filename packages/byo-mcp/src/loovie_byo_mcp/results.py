@@ -42,9 +42,9 @@ def _media_blocks(url: str, kind: str) -> list[types.ContentBlock]:
     if decoded is not None:
         mime, payload = decoded
         if mime.startswith("image/"):
-            return [types.ImageContent(type="image", data=payload, mimeType=mime)]
+            return [types.ImageContent(type="image", data=payload, mime_type=mime)]
         if mime.startswith("audio/"):
-            return [types.AudioContent(type="audio", data=payload, mimeType=mime)]
+            return [types.AudioContent(type="audio", data=payload, mime_type=mime)]
         return [
             types.TextContent(
                 type="text",
@@ -61,7 +61,7 @@ def _media_blocks(url: str, kind: str) -> list[types.ContentBlock]:
         types.ResourceLink(
             type="resource_link",
             name=f"{kind} result",
-            uri=url,  # type: ignore[arg-type]
+            uri=url,
         )
     )
     return blocks

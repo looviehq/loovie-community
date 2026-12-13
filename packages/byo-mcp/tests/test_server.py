@@ -4,11 +4,9 @@ import base64
 import json
 from pathlib import Path
 
-from mcp.shared.memory import create_connected_server_and_client_session
-from pydantic_core import Url
-
 from tests.fakes import FakeBYO
 from tests.fixtures import all_capabilities, empty_capabilities, image_only_capabilities
+from tests.mcp_memory import connected_client
 
 ALWAYS_TOOLS = {
     "loovie_health",
@@ -25,7 +23,7 @@ def text_of(result) -> str:
 
 
 async def tool_names(app) -> set[str]:
-    async with create_connected_server_and_client_session(app.server) as session:
+    async with connected_client(app.server) as session:
         return {tool.name for tool in (await session.list_tools()).tools}
 
 
@@ -58,9 +56,9 @@ async def test_empty_server_registers_only_always_tools(make_app) -> None:
 
 async def test_image_tool_schema_reflects_capabilities(make_app) -> None:
     app = make_app()
-    async with create_connected_server_and_client_session(app.server) as session:
+    async with connected_client(app.server) as session:
         tools = {tool.name: tool for tool in (await session.list_tools()).tools}
-    schema = tools["generate_image"].inputSchema
+    schema = tools["generate_image"].input_schema
     props = schema["properties"]
     assert props["model"]["enum"] == ["qwen-image-2.1", "ideogram-4.6"]
     assert props["mode"]["enum"] == ["i2i", "t2i"]
@@ -72,9 +70,9 @@ async def test_image_tool_schema_reflects_capabilities(make_app) -> None:
 
 async def test_video_tool_schema_reflects_source_and_reference_modes(make_app) -> None:
     app = make_app()
-    async with create_connected_server_and_client_session(app.server) as session:
+    async with connected_client(app.server) as session:
         tools = {tool.name: tool for tool in (await session.list_tools()).tools}
-    props = tools["generate_video"].inputSchema["properties"]
+    props = tools["generate_video"].input_schema["properties"]
     for field in (
         "start_frame_url",
         "end_frame_url",
@@ -96,9 +94,9 @@ async def test_video_tool_schema_reflects_source_and_reference_modes(make_app) -
 
 async def test_image_only_schema_omits_reference_fields(make_app) -> None:
     app = make_app(byo=FakeBYO(image_only_capabilities()))
-    async with create_connected_server_and_client_session(app.server) as session:
+    async with connected_client(app.server) as session:
         tools = {tool.name: tool for tool in (await session.list_tools()).tools}
-    props = tools["generate_image"].inputSchema["properties"]
+    props = tools["generate_image"].input_schema["properties"]
     assert "image_urls" not in props
     assert "mask_url" not in props
 
@@ -108,9 +106,9 @@ async def test_image_only_schema_omits_reference_fields(make_app) -> None:
 
 async def test_generate_image_end_to_end(make_app) -> None:
     app = make_app()
-    async with create_connected_server_and_client_session(app.server) as session:
+    async with connected_client(app.server) as session:
         result = await session.call_tool("generate_image", {"prompt": "a cat"})
-    assert not result.isError
+    assert not result.is_error
     text = text_of(result)
     assert "succeeded" in text
     assert "https://example.com/result.png" in text
@@ -124,7 +122,7 @@ async def test_generate_image_streams_progress(make_app) -> None:
     def on_progress(progress: float, total: float | None, message: str | None) -> None:
         seen.append((progress, total, message))
 
-    async with create_connected_server_and_client_session(app.server) as session:
+    async with connected_client(app.server) as session:
         await session.call_tool(
             "generate_image",
             {"prompt": "a cat"},
@@ -137,7 +135,7 @@ async def test_generate_image_streams_progress(make_app) -> None:
 
 async def test_generate_image_without_wait_then_resume(make_app) -> None:
     app = make_app()
-    async with create_connected_server_and_client_session(app.server) as session:
+    async with connected_client(app.server) as session:
         started = await session.call_tool("generate_image", {"prompt": "a cat", "wait": False})
         text = text_of(started)
         assert "taskId task_images_1" in text
@@ -153,7 +151,7 @@ async def test_generate_image_without_wait_then_resume(make_app) -> None:
 
 async def test_wait_for_task_without_known_kind_requires_kind(make_app) -> None:
     app = make_app()
-    async with create_connected_server_and_client_session(app.server) as session:
+    async with connected_client(app.server) as session:
         result = await session.call_tool("wait_for_task", {"task_id": "unknown"})
     assert "pass kind=" in text_of(result)
 
@@ -165,7 +163,7 @@ async def test_failed_generation_reports_code_and_hint(make_app) -> None:
         {"state": "failed", "failCode": "EXECUTION_ERROR", "failMsg": "CUDA out of memory"},
     ]
     app = make_app(byo=fake)
-    async with create_connected_server_and_client_session(app.server) as session:
+    async with connected_client(app.server) as session:
         result = await session.call_tool("generate_video", {"prompt": "a shot", "mode": "t2v"})
     text = text_of(result)
     assert "EXECUTION_ERROR" in text
@@ -181,7 +179,7 @@ async def test_create_error_reports_fail_code(make_app) -> None:
         "fail_code": "MODEL_FILES_MISSING",
     }
     app = make_app(byo=fake)
-    async with create_connected_server_and_client_session(app.server) as session:
+    async with connected_client(app.server) as session:
         result = await session.call_tool("generate_image", {"prompt": "a cat"})
     text = text_of(result)
     assert "missing checkpoint" in text
@@ -191,7 +189,7 @@ async def test_create_error_reports_fail_code(make_app) -> None:
 
 async def test_music_and_sfx_generation(make_app) -> None:
     app = make_app()
-    async with create_connected_server_and_client_session(app.server) as session:
+    async with connected_client(app.server) as session:
         music = await session.call_tool("generate_music", {"prompt": "folk", "duration": 30})
         sfx = await session.call_tool("generate_sfx", {"prompt": "rain"})
     assert "succeeded" in text_of(music)
@@ -203,7 +201,7 @@ async def test_music_and_sfx_generation(make_app) -> None:
 
 async def test_health_tool(make_app) -> None:
     app = make_app()
-    async with create_connected_server_and_client_session(app.server) as session:
+    async with connected_client(app.server) as session:
         result = await session.call_tool("loovie_health", {})
     text = text_of(result)
     assert "status: ok" in text
@@ -212,7 +210,7 @@ async def test_health_tool(make_app) -> None:
 
 async def test_capabilities_tool(make_app) -> None:
     app = make_app()
-    async with create_connected_server_and_client_session(app.server) as session:
+    async with connected_client(app.server) as session:
         result = await session.call_tool("loovie_capabilities", {})
     text = text_of(result)
     assert "schemaVersion: 3" in text
@@ -221,7 +219,7 @@ async def test_capabilities_tool(make_app) -> None:
 
 async def test_refresh_capabilities_tool(make_app) -> None:
     app = make_app()
-    async with create_connected_server_and_client_session(app.server) as session:
+    async with connected_client(app.server) as session:
         result = await session.call_tool("refresh_capabilities", {})
     text = text_of(result)
     assert "Capabilities refreshed" in text
@@ -231,7 +229,7 @@ async def test_refresh_capabilities_tool(make_app) -> None:
 async def test_upload_file_from_base64(make_app) -> None:
     app = make_app()
     payload = base64.b64encode(b"hello").decode()
-    async with create_connected_server_and_client_session(app.server) as session:
+    async with connected_client(app.server) as session:
         result = await session.call_tool(
             "upload_file", {"filename": "hello.txt", "data_base64": payload}
         )
@@ -244,14 +242,14 @@ async def test_upload_file_from_path(make_app, tmp_path: Path) -> None:
     source = tmp_path / "photo.png"
     source.write_bytes(b"\x89PNG\r\n\x1a\n")
     app = make_app()
-    async with create_connected_server_and_client_session(app.server) as session:
+    async with connected_client(app.server) as session:
         result = await session.call_tool("upload_file", {"path": str(source)})
     assert "Uploaded photo.png" in text_of(result)
 
 
 async def test_upload_requires_a_source(make_app) -> None:
     app = make_app()
-    async with create_connected_server_and_client_session(app.server) as session:
+    async with connected_client(app.server) as session:
         result = await session.call_tool("upload_file", {"filename": "x.bin"})
     assert "Provide either path or data_base64" in text_of(result)
 
@@ -261,14 +259,14 @@ async def test_upload_requires_a_source(make_app) -> None:
 
 async def test_resources_are_listed_and_readable(make_app) -> None:
     app = make_app()
-    async with create_connected_server_and_client_session(app.server) as session:
+    async with connected_client(app.server) as session:
         resources = await session.list_resources()
         uris = {str(resource.uri) for resource in resources.resources}
         assert uris == {"loovie://capabilities", "loovie://health"}
 
-        capabilities = await session.read_resource(Url("loovie://capabilities"))
+        capabilities = await session.read_resource("loovie://capabilities")
         payload = json.loads(capabilities.contents[0].text)
         assert payload["schemaVersion"] == 3
 
-        health = await session.read_resource(Url("loovie://health"))
+        health = await session.read_resource("loovie://health")
         assert json.loads(health.contents[0].text)["phase"] == "ready"

@@ -1,4 +1,4 @@
-"""The MCP server: low-level handlers over the capability-driven toolset."""
+"""The MCP server: request handlers over the capability-driven toolset."""
 
 from __future__ import annotations
 
@@ -7,10 +7,9 @@ import logging
 from typing import Any
 
 from mcp import types
+from mcp.server.context import ServerRequestContext
 from mcp.server.lowlevel import Server
-from mcp.server.lowlevel.helper_types import ReadResourceContents
 from pydantic import ValidationError
-from pydantic_core import Url
 
 from .capabilities import CapabilitiesRegistry
 from .config import Settings
@@ -51,99 +50,132 @@ class LoovieMcpServer:
                 settings=settings,
             )
         )
-        self.server: Server[Any, Any] = Server("loovie-byo")
-        self._register_handlers()
+        self.server: Server[Any] = Server(
+            "loovie-byo",
+            on_list_tools=self._handle_list_tools,
+            on_call_tool=self._handle_call_tool,
+            on_list_resources=self._handle_list_resources,
+            on_read_resource=self._handle_read_resource,
+        )
 
     async def aclose(self) -> None:
         await self.client.aclose()
 
-    # --- handlers -------------------------------------------------------
+    # --- request handlers ----------------------------------------------
 
-    def _register_handlers(self) -> None:
-        server = self.server
+    async def _handle_list_tools(
+        self,
+        _ctx: ServerRequestContext[Any],
+        _params: types.PaginatedRequestParams | None,
+    ) -> types.ListToolsResult:
+        return types.ListToolsResult(tools=await self.toolset.list_tools())
 
-        @server.list_tools()
-        async def list_tools() -> list[types.Tool]:
-            return await self.toolset.list_tools()
-
-        @server.call_tool()
-        async def call_tool(
-            name: str, arguments: dict[str, Any] | None
-        ) -> list[types.ContentBlock]:
-            context = ToolCallContext(
-                report_progress=self._report_progress,
-                notify_tools_changed=self._notify_tools_changed,
+    async def _handle_call_tool(
+        self,
+        ctx: ServerRequestContext[Any],
+        params: types.CallToolRequestParams,
+    ) -> types.CallToolResult:
+        context = ToolCallContext(
+            report_progress=lambda progress, total, message: self._report_progress(
+                ctx, progress, total, message
+            ),
+            notify_tools_changed=ctx.session.send_tool_list_changed,
+        )
+        try:
+            blocks = await self.toolset.call(params.name, params.arguments, context)
+        except ValidationFailure as exc:
+            return types.CallToolResult(
+                content=error_blocks(exc.message, fail_code=exc.fail_code),
+                is_error=True,
             )
-            try:
-                return await self.toolset.call(name, arguments, context)
-            except ValidationFailure as exc:
-                return error_blocks(exc.message, fail_code=exc.fail_code)
-            except ContractError as exc:
-                return error_blocks(str(exc), fail_code=exc.fail_code, code=exc.code)
-            except ValidationError as exc:
-                return error_blocks(
-                    f"Invalid arguments for {name!r}: {exc}", fail_code="INVALID_ARGUMENTS"
-                )
-            except Exception as exc:
-                logger.exception("Tool %s failed", name)
-                return error_blocks(f"Tool {name!r} failed: {exc}")
+        except ContractError as exc:
+            return types.CallToolResult(
+                content=error_blocks(str(exc), fail_code=exc.fail_code, code=exc.code),
+                is_error=True,
+            )
+        except ValidationError as exc:
+            return types.CallToolResult(
+                content=error_blocks(
+                    f"Invalid arguments for {params.name!r}: {exc}",
+                    fail_code="INVALID_ARGUMENTS",
+                ),
+                is_error=True,
+            )
+        except Exception as exc:
+            logger.exception("Tool %s failed", params.name)
+            return types.CallToolResult(
+                content=error_blocks(f"Tool {params.name!r} failed: {exc}"),
+                is_error=True,
+            )
+        return types.CallToolResult(content=blocks)
 
-        @server.list_resources()
-        async def list_resources() -> list[types.Resource]:
-            return [
+    async def _handle_list_resources(
+        self,
+        _ctx: ServerRequestContext[Any],
+        _params: types.PaginatedRequestParams | None,
+    ) -> types.ListResourcesResult:
+        return types.ListResourcesResult(
+            resources=[
                 types.Resource(
-                    uri=CAPABILITIES_URI,  # type: ignore[arg-type]
+                    uri=CAPABILITIES_URI,
                     name="capabilities",
                     description="The BYO server's capability manifest.",
-                    mimeType="application/json",
+                    mime_type="application/json",
                 ),
                 types.Resource(
-                    uri=HEALTH_URI,  # type: ignore[arg-type]
+                    uri=HEALTH_URI,
                     name="health",
                     description="The BYO server's readiness signal.",
-                    mimeType="application/json",
+                    mime_type="application/json",
                 ),
             ]
+        )
 
-        @server.read_resource()
-        async def read_resource(uri: Url) -> list[ReadResourceContents]:
-            raw = str(uri)
-            if raw == CAPABILITIES_URI:
-                caps = await self.registry.get()
-                payload = caps.model_dump(by_alias=True, exclude_none=True)
-                return [
-                    ReadResourceContents(
-                        content=json.dumps(payload, indent=2, sort_keys=True),
-                        mime_type="application/json",
-                    )
-                ]
-            if raw == HEALTH_URI:
-                health = await self.client.health()
-                payload = health.model_dump(by_alias=True, exclude_none=True)
-                return [
-                    ReadResourceContents(
-                        content=json.dumps(payload, indent=2, sort_keys=True),
-                        mime_type="application/json",
-                    )
-                ]
-            raise ValueError(f"Unknown resource: {raw}")
+    async def _handle_read_resource(
+        self,
+        _ctx: ServerRequestContext[Any],
+        params: types.ReadResourceRequestParams,
+    ) -> types.ReadResourceResult:
+        raw = str(params.uri)
+        if raw == CAPABILITIES_URI:
+            caps = await self.registry.get()
+            payload = caps.model_dump(by_alias=True, exclude_none=True)
+            return self._json_resource(params.uri, payload)
+        if raw == HEALTH_URI:
+            health = await self.client.health()
+            payload = health.model_dump(by_alias=True, exclude_none=True)
+            return self._json_resource(params.uri, payload)
+        raise ValueError(f"Unknown resource: {raw}")
+
+    @staticmethod
+    def _json_resource(uri: str, payload: dict[str, Any]) -> types.ReadResourceResult:
+        return types.ReadResourceResult(
+            contents=[
+                types.TextResourceContents(
+                    uri=uri,
+                    text=json.dumps(payload, indent=2, sort_keys=True),
+                    mime_type="application/json",
+                )
+            ]
+        )
 
     # --- request-scoped helpers ----------------------------------------
 
     async def _report_progress(
-        self, progress: float, total: float | None, message: str | None
+        self,
+        ctx: ServerRequestContext[Any],
+        progress: float,
+        total: float | None,
+        message: str | None,
     ) -> None:
-        context = self.server.request_context
-        token = context.meta.progressToken if context.meta else None
+        meta: dict[str, Any] = dict(ctx.meta or {})
+        token = meta.get("progress_token") or meta.get("progressToken")
         if token is None:
             return
-        await context.session.send_progress_notification(
+        await ctx.session.send_progress_notification(
             token,
             progress=progress,
             total=total,
             message=message,
-            related_request_id=context.request_id,  # type: ignore[arg-type]
+            related_request_id=ctx.request_id,  # type: ignore[arg-type]
         )
-
-    async def _notify_tools_changed(self) -> None:
-        await self.server.request_context.session.send_tool_list_changed()
