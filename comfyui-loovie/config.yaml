@@ -65,7 +65,7 @@ models:
   defaults:
     image: qwen-image-2.1
     video: ltx-2.5
-    music: yue2
+    music: ace-music-flash
     sfx: stable-audio-3
   switch_policy: auto
   report_hardware: true
