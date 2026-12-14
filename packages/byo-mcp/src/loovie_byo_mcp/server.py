@@ -11,6 +11,7 @@ from mcp.server.context import ServerRequestContext
 from mcp.server.lowlevel import Server
 from pydantic import ValidationError
 
+from . import __version__
 from .capabilities import CapabilitiesRegistry
 from .config import Settings
 from .contract import ContractClient, ContractError
@@ -51,7 +52,9 @@ class LoovieMcpServer:
             )
         )
         self.server: Server[Any] = Server(
-            "loovie-byo",
+            "loovie-byo-mcp",
+            title="Loovie BYO MCP",
+            version=__version__,
             on_list_tools=self._handle_list_tools,
             on_call_tool=self._handle_call_tool,
             on_list_resources=self._handle_list_resources,

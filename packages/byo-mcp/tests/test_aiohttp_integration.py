@@ -129,7 +129,8 @@ async def test_mount_mcp_full_handshake(monkeypatch) -> None:
         assert init.status == 200
         session_id = init.headers["mcp-session-id"]
         init_payload = _sse_json(await init.text())
-        assert init_payload["result"]["serverInfo"]["name"] == "loovie-byo"
+        assert init_payload["result"]["serverInfo"]["name"] == "loovie-byo-mcp"
+        assert init_payload["result"]["serverInfo"]["title"] == "Loovie BYO MCP"
 
         headers["mcp-session-id"] = session_id
         initialized = await client.post(
