@@ -83,4 +83,5 @@ def test_http_entrypoint_serves_initialize(monkeypatch) -> None:
         )
         assert response.status_code == 200
         payload = _sse_json(response.text)
-        assert payload["result"]["serverInfo"]["name"] == "loovie-byo"
+        assert payload["result"]["serverInfo"]["name"] == "loovie-byo-mcp"
+        assert payload["result"]["serverInfo"]["title"] == "Loovie BYO MCP"
