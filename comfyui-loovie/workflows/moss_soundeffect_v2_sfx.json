@@ -1,0 +1,32 @@
+{
+  "10": {
+    "class_type": "LoovieSfxInput",
+    "inputs": {
+      "prompt": "heavy rain on a metal roof",
+      "negative_prompt": "",
+      "duration": 5.0,
+      "seed": 42
+    }
+  },
+  "20": {
+    "class_type": "LoovieMossSfx",
+    "inputs": {
+      "prompt": ["10", 0],
+      "seconds": ["10", 2],
+      "seed": ["10", 3],
+      "steps": 20,
+      "cfg_scale": 4.0,
+      "dtype": "bfloat16",
+      "device": "cuda"
+    }
+  },
+  "30": {
+    "class_type": "SaveAudioAdvanced",
+    "inputs": {
+      "audio": ["20", 0],
+      "filename_prefix": "loovie/sfx",
+      "format": "mp3",
+      "format.quality": "320k"
+    }
+  }
+}

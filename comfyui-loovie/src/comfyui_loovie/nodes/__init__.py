@@ -16,6 +16,7 @@ from .loovie_h3_reference import LoovieH3ReferenceToVideo
 from .loovie_h3_reference_codecopsd import LoovieH3ReferenceToVideoCodecOPSD
 from .loovie_image_input import LoovieImageInput
 from .loovie_lora_stack import LoovieLoraStack
+from .loovie_moss_sfx import LoovieMossSfx
 from .loovie_music_input import LoovieMusicInput
 from .loovie_reference_sheet import LoovieReferenceSheet
 from .loovie_reference_video_input import LoovieReferenceVideoInput
@@ -43,6 +44,7 @@ NODE_CLASS_MAPPINGS: dict[str, type] = {
     "LoovieAudioGate": LoovieAudioGate,
     "LoovieMusicInput": LoovieMusicInput,
     "LoovieSfxInput": LoovieSfxInput,
+    "LoovieMossSfx": LoovieMossSfx,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS: dict[str, str] = {
@@ -62,6 +64,7 @@ NODE_DISPLAY_NAME_MAPPINGS: dict[str, str] = {
     "LoovieAudioGate": "Loovie Audio Gate",
     "LoovieMusicInput": "Loovie Music Input",
     "LoovieSfxInput": "Loovie SFX Input",
+    "LoovieMossSfx": "Loovie MOSS SoundEffect",
 }
 
 __all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS"]

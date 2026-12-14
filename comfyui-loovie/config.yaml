@@ -62,6 +62,7 @@ models:
       - ace-music-flash
     sfx:
       - stable-audio-3
+      - moss-soundeffect-v2
   defaults:
     image: qwen-image-2.1
     video: ltx-2.5
@@ -367,4 +368,9 @@ workflows:
   stable-audio-3-t2s-small:
     file: "workflows/stable_audio_3_sfx_small.json"
     description: "Stable Audio 3 Small SFX, 8-step LCM text-to-sound-effect."
+    max_wait_seconds: 1800
+
+  moss-soundeffect-v2-t2s:
+    file: "workflows/moss_soundeffect_v2_sfx.json"
+    description: "MOSS SoundEffect v2 text-to-SFX, 20-step flow matching (optional dependency)."
     max_wait_seconds: 1800

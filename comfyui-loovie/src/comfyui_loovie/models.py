@@ -706,6 +706,34 @@ CATALOG: tuple[ModelSpec, ...] = (
         residency_group="stable-audio-3",
         default=True,
     ),
+    ModelSpec(
+        id="moss-soundeffect-v2",
+        modality="sfx",
+        label="MOSS SoundEffect v2",
+        description=(
+            "MOSS-SoundEffect v2: open text-to-SFX (Apache-2.0), up to 30 s at 48 kHz. "
+            "Requires the optional moss_soundeffect_v2 package."
+        ),
+        capabilities=("t2s",),
+        variants=(
+            VariantSpec(
+                "default",
+                "Default",
+                "20-step flow-matching recipe with the DAC VAE.",
+                default=True,
+            ),
+        ),
+        workflows={("t2s", "default"): "moss-soundeffect-v2-t2s"},
+        resolutions=(),
+        aspect_ratios=(),
+        max_duration_seconds=30,
+        supports_negative_prompt=False,
+        prompt_char_limit=2000,
+        vram_gb=6,
+        recommended_vram_gb=12,
+        residency_group="moss-soundeffect-v2",
+        default=False,
+    ),
     # ── music / audio ──────────────────────────────────────────────────────
     ModelSpec(
         id="yue2",
