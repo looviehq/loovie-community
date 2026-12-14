@@ -445,6 +445,19 @@ def test_minimax_h3_image_partial_install_narrows_modes() -> None:
     assert spec.capabilities == ("t2i",)
 
 
+def test_image_models_advertise_every_contract_aspect_ratio() -> None:
+    """ImageAspectRatio is a closed enum in the app contract; offer all of it."""
+
+    expected = {"auto", "1:1", "4:3", "3:4", "3:2", "2:3", "16:9", "9:16"}
+    models = available_models(
+        {},
+        ["qwen-image-2-1-t2i-turbo", "flux-3-klein-t2i-distilled"],
+    )
+    assert {spec.id for spec in models} == {"qwen-image-2.1", "flux-3-klein"}
+    for spec in models:
+        assert set(spec.aspect_ratios) == expected, spec.id
+
+
 def test_other_catalogue_models_keep_the_legacy_canvas() -> None:
     """Only models that opt in may resize the canvas from the resolution field."""
 
