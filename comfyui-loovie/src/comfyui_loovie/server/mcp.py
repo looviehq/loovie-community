@@ -14,6 +14,23 @@ import os
 logger = logging.getLogger("comfyui_loovie.mcp")
 
 
+def _server_port(instance: object) -> int:
+    """The port ComfyUI listens on.
+
+    ``PromptServer.port`` is only assigned once the server starts, after this
+    module is imported, so prefer the CLI argument that produced it.
+    """
+    try:
+        from comfy.cli_args import args
+
+        configured = getattr(args, "port", None)
+        if configured:
+            return int(configured)
+    except (ImportError, TypeError, ValueError):
+        pass
+    return int(getattr(instance, "port", 8188) or 8188)
+
+
 def register_mcp_routes() -> None:
     try:
         from loovie_byo_mcp.integrations.aiohttp import mount_mcp
@@ -27,7 +44,7 @@ def register_mcp_routes() -> None:
     from server import PromptServer
 
     instance = PromptServer.instance
-    port = getattr(instance, "port", 8188)
+    port = _server_port(instance)
     token = os.environ.get("LOOVIE_API_TOKEN") or None
     mount_mcp(
         instance.routes,
