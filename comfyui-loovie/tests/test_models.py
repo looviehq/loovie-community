@@ -458,6 +458,19 @@ def test_image_models_advertise_every_contract_aspect_ratio() -> None:
         assert set(spec.aspect_ratios) == expected, spec.id
 
 
+def test_sfx_catalogue_keeps_stable_audio_as_default() -> None:
+    """MOSS is an alternative SFX model; Stable Audio is the default."""
+
+    models = available_models({}, ["stable-audio-3-t2s-small", "moss-soundeffect-v2-t2s"])
+    sfx = [spec for spec in models if spec.modality == "sfx"]
+    assert {spec.id for spec in sfx} == {"stable-audio-3", "moss-soundeffect-v2"}
+    assert default_model(models, None, "sfx").id == "stable-audio-3"  # type: ignore[union-attr]
+    moss = next(spec for spec in sfx if spec.id == "moss-soundeffect-v2")
+    assert moss.default is False
+    assert moss.max_duration_seconds == 30
+    assert moss.supports_negative_prompt is False
+
+
 def test_other_catalogue_models_keep_the_legacy_canvas() -> None:
     """Only models that opt in may resize the canvas from the resolution field."""
 

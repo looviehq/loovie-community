@@ -28,6 +28,7 @@ follow carry the detail and the links.
 | Gemma-3 12B encoder (LTX-2.3) | video (encoder) | Google Gemma Terms of Use | yes | Gemma acceptable-use policy applies. |
 | RealESRGAN x2plus | video (upscaler) | BSD-3-Clause | no | Permissive. |
 | Stable Audio 3 Small SFX | sfx | Stability AI community licence | no | Check the current Stability terms for your revenue band. |
+| MOSS SoundEffect v2 | sfx | Apache-2.0 | no | Optional dependency, not installed by default; weights download on first use. |
 | YuE2 3B | music | CC BY-NC 4.0 + individual-creator permission | no | **Non-commercial**: fine for a person on their own machine, not for a company-operated service. |
 | ACE Music v1 Flash | music | ACE Music v1 Flash Community License | no | Commercial use allowed, but a music-generation service needs a separate written licence; attribution to acemusic.ai is required. |
 
@@ -429,6 +430,23 @@ The downloader skips files that are already present, so it is safe to re-run aft
 - **Workflow:** `workflows/stable_audio_3_sfx_small.json` (8-step LCM, MP3
   320 kbps output).
 - **Planning VRAM:** 4 GB minimum, 8 GB recommended.
+
+### MOSS SoundEffect v2
+
+- **Role:** alternative text-to-sound-effect model (`t2s`, 1–30 seconds at
+  48 kHz) for the same SFX endpoints. Optional: Stable Audio 3 stays the
+  default.
+- **Upstream:** [OpenMOSS/MOSS-TTS](https://github.com/OpenMOSS/MOSS-TTS)
+  (`moss_soundeffect_v2`), weights
+  [`OpenMOSS-Team/MOSS-SoundEffect-v2.0`](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0)
+  (downloaded on first use, ~1.4B parameters).
+- **Licence:** Apache-2.0.
+- **Install:** not on PyPI. `pip install -e /path/to/MOSS-TTS/moss_soundeffect_v2`
+  inside the ComfyUI environment. Its pinned `transformers`/`diffusers` can
+  conflict with ComfyUI's own stack, so install it only if you want this model.
+- **Workflow:** `workflows/moss_soundeffect_v2_sfx.json` (20-step flow
+  matching, MP3 320 kbps output).
+- **Planning VRAM:** 6 GB minimum, 12 GB recommended.
 
 ## Music generation
 

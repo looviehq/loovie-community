@@ -411,7 +411,10 @@ def test_repo_config_advertises_the_shipped_models() -> None:
         "longcat-avatar-1.6",
     ]
     assert [m["id"] for m in manifest["models"]["music"]] == ["yue2", "ace-music-flash"]
-    assert [m["id"] for m in manifest["models"]["sfx"]] == ["stable-audio-3"]
+    assert [m["id"] for m in manifest["models"]["sfx"]] == [
+        "stable-audio-3",
+        "moss-soundeffect-v2",
+    ]
 
 
 def test_hyperflow_flash_is_advertised_from_its_workflows() -> None:
