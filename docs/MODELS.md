@@ -29,6 +29,7 @@ follow carry the detail and the links.
 | RealESRGAN x2plus | video (upscaler) | BSD-3-Clause | no | Permissive. |
 | Stable Audio 3 Small SFX | sfx | Stability AI community licence | no | Check the current Stability terms for your revenue band. |
 | MOSS SoundEffect v2 | sfx | Apache-2.0 | no | Optional dependency, not installed by default; weights download on first use. |
+| VoxCPM2 | speech | Apache-2.0 | no | Optional dependency, not installed by default; weights download on first use. |
 | YuE2 3B | music | CC BY-NC 4.0 + individual-creator permission | no | **Non-commercial**: fine for a person on their own machine, not for a company-operated service. |
 | ACE Music v1 Flash | music | ACE Music v1 Flash Community License | no | Commercial use allowed, but a music-generation service needs a separate written licence; attribution to acemusic.ai is required. |
 
@@ -528,6 +529,29 @@ The downloader skips files that are already present, so it is safe to re-run aft
 - **ComfyUI requirement:** the `AceMusicFlash*` nodes landed after
   `v0.48.2`; the Docker image and quickstart pin the support commit until a
   tagged release includes them.
+
+## Speech generation
+
+### VoxCPM2
+
+- **Role:** text-to-speech for the `t2sp` capability, with two variants:
+  `design` (build a voice from a written description) and `clone` (copy the
+  timbre of one reference clip, with an optional style note).
+- **Upstream:** [OpenBMB/VoxCPM](https://github.com/OpenBMB/VoxCPM), weights
+  [`openbmb/VoxCPM2`](https://huggingface.co/openbmb/VoxCPM2).
+- **Licence:** Apache-2.0 (code and weights). Permissive; keep the notice.
+- **Install:** not part of the base image. `pip install voxcpm` inside the
+  ComfyUI environment; the weights download on first use. The node imports it
+  lazily, so a server without it still boots and serves every other model.
+- **Workflows:** `workflows/voxcpm2_tts_design.json` and
+  `workflows/voxcpm2_tts_clone.json`, fed by `LoovieSpeechInput` and rendered by
+  `LoovieVoxCPMTTS`.
+- **Request fields:** `prompt` (the text to read), `voice` (a description for
+  design, a style note for clone), `reference_audio_urls` (exactly one clip for
+  the `clone` variant, refused for `design`), `duration` and `seed`.
+- **Consent:** clone only a voice the caller owns or has permission to use, and
+  handle the reference clip as personal data.
+- **Planning VRAM:** 8 GB minimum, 12 GB recommended (~2B parameters).
 
 ## Disk budget
 

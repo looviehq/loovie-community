@@ -14,7 +14,8 @@ Shape (schemaVersion 3)::
         "images":    [ {id, label, capabilities, variants, ...}, ... ],
         "ss_videos": [ {id, label, capabilities, variants, ...}, ... ],
         "music":     [ {id, label, capabilities, variants, ...}, ... ],
-        "sfx":       [ {id, label, capabilities, variants, ...}, ... ]
+        "sfx":       [ {id, label, capabilities, variants, ...}, ... ],
+        "speech":    [ {id, label, capabilities, variants, ...}, ... ]
       },
       # OPTIONAL v1 compatibility view, emitted only when the default model can
       # be expressed with the v1 closed enums. Released app builds read these.
@@ -142,11 +143,13 @@ def build_capabilities_manifest(
     default_video = default_model(specs, config, "video")
     default_music = default_model(specs, config, "music")
     default_sfx = default_model(specs, config, "sfx")
+    default_speech = default_model(specs, config, "speech")
 
     image_models = [spec for spec in specs if spec.modality == "image"]
     video_models = [spec for spec in specs if spec.modality == "video"]
     music_models = [spec for spec in specs if spec.modality == "music"]
     sfx_models = [spec for spec in specs if spec.modality == "sfx"]
+    speech_models = [spec for spec in specs if spec.modality == "speech"]
 
     manifest: dict[str, Any] = {
         "schemaVersion": SCHEMA_VERSION,
@@ -157,7 +160,7 @@ def build_capabilities_manifest(
     if hardware is not None:
         manifest["hardware"] = hardware
 
-    if image_models or video_models or music_models or sfx_models:
+    if image_models or video_models or music_models or sfx_models or speech_models:
         models: dict[str, Any] = {}
         if image_models:
             models["images"] = [
@@ -174,6 +177,10 @@ def build_capabilities_manifest(
         if sfx_models:
             models["sfx"] = [
                 model_descriptor(spec, default=spec is default_sfx) for spec in sfx_models
+            ]
+        if speech_models:
+            models["speech"] = [
+                model_descriptor(spec, default=spec is default_speech) for spec in speech_models
             ]
         manifest["models"] = models
 
@@ -201,7 +208,7 @@ def build_capabilities_manifest(
     # remains the default and the fallback.
     manifest["delivery"] = {
         "directUpload": True,
-        "kinds": ["image", "video", "music", "sfx"],
+        "kinds": ["image", "video", "music", "sfx", "speech"],
     }
 
     return _for_contract(manifest, contract_version)

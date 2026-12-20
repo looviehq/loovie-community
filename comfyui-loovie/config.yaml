@@ -31,7 +31,8 @@ max_wait_seconds: 1800
 # The extension ships a built-in catalogue (see src/comfyui_loovie/models.py)
 # covering Qwen-Image 2.1, Ideogram 4.6 Dev, FLUX 3 Klein, MiniMax H3 Image,
 # P-Image-OSS, MOSS-Image, LTX 2.3, LTX 2.5, Pika H3 Flex, Pika H3 Flex HD,
-# LongCat Video Avatar 1.6, and the YuE2 / ACE Music v1 Flash music models.
+# LongCat Video Avatar 1.6, the YuE2 / ACE Music v1 Flash music models, the
+# Stable Audio 3 / MOSS SoundEffect v2 SFX models and VoxCPM2 speech.
 # A model is only advertised when its workflow files are registered in
 # `workflows:` below AND it is listed (or no enabled list is given for its
 # modality). Add the workflow JSONs first, then enable the model here.
@@ -63,11 +64,14 @@ models:
     sfx:
       - stable-audio-3
       - moss-soundeffect-v2
+    speech:
+      - voxcpm2
   defaults:
     image: qwen-image-2.1
     video: ltx-2.5
     music: ace-music-flash
     sfx: stable-audio-3
+    speech: voxcpm2
   switch_policy: auto
   report_hardware: true
 
@@ -373,4 +377,14 @@ workflows:
   moss-soundeffect-v2-t2s:
     file: "workflows/moss_soundeffect_v2_sfx.json"
     description: "MOSS SoundEffect v2 text-to-SFX, 20-step flow matching (optional dependency)."
+    max_wait_seconds: 1800
+
+  voxcpm2-t2sp-design:
+    file: "workflows/voxcpm2_tts_design.json"
+    description: "VoxCPM2 voice design: build a voice from a written description (optional dependency)."
+    max_wait_seconds: 1800
+
+  voxcpm2-t2sp-clone:
+    file: "workflows/voxcpm2_tts_clone.json"
+    description: "VoxCPM2 voice clone: copy a reference clip's timbre, with optional style notes (optional dependency)."
     max_wait_seconds: 1800

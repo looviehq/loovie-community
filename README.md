@@ -90,6 +90,7 @@ The Loovie app speaks these capability modes. The "Reference workflow" column sh
 | Video upscale | `upscale` | LTX 2.5 fast (**shipped**; 2× latent upscale + refine, keeps source audio) |
 | Text → music | `t2m` | YuE2 (**shipped**), ACE Music v1 Flash (**shipped**; optional ABC score cover) |
 | Text → sound effect | `t2s` | Stable Audio 3 Small SFX (**shipped**) |
+| Text → speech | `t2sp` | VoxCPM2 (**shipped**; voice design or clone from one reference clip) |
 
 **Catalogue vs shipped.** A catalogue entry carries the model's modes, variants,
 reference limits, audio policy and VRAM hint, but `comfyui-loovie` only

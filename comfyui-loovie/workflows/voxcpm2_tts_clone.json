@@ -1,0 +1,33 @@
+{
+  "10": {
+    "class_type": "LoovieSpeechInput",
+    "inputs": {
+      "prompt": "This is the cloned voice reading a new line.",
+      "voice": "",
+      "seed": 42,
+      "duration": 0.0,
+      "reference_audio": ""
+    }
+  },
+  "20": {
+    "class_type": "LoovieVoxCPMTTS",
+    "inputs": {
+      "prompt": ["10", 0],
+      "voice": ["10", 1],
+      "reference_audio": ["10", 2],
+      "seed": ["10", 3],
+      "duration": ["10", 4],
+      "cfg_value": 2.0,
+      "inference_timesteps": 10,
+      "device": "cuda"
+    }
+  },
+  "30": {
+    "class_type": "SaveAudioAdvanced",
+    "inputs": {
+      "audio": ["20", 0],
+      "filename_prefix": "loovie/speech",
+      "format": "wav"
+    }
+  }
+}

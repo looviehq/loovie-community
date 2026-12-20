@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Loovie BYO Server Contract
-  version: 1.0.0
+  version: 1.1.0
   summary: >-
     The HTTP contract a third-party server implements to be drivable by the
     Loovie mobile app.
@@ -60,7 +60,9 @@ info:
 
     `/music/create` + `/music/status` are required only if it advertises
 
-    `music`.
+    `music`. `/speech/create` + `/speech/status` are required only if it
+
+    advertises `speech`.
 
     Servers MAY omit endpoints that match a section they don't advertise;
 
@@ -130,6 +132,7 @@ x-loovie-conditional-endpoints:
     Required when /loovie/capabilities advertises single-shot video models
     (`models.ss_videos` and/or the legacy `ss_videos`).
   music: Required only when /loovie/capabilities advertises a `music` section.
+  speech: Required only when /loovie/capabilities advertises a `speech` section.
 servers:
   - url: '{base}'
     description: The base URL of your BYO server.
@@ -158,6 +161,11 @@ tags:
       Required only if your /loovie/capabilities advertises a `music` section.
       The reference workflows are YuE2 and ACE Music v1 Flash; the contract is
       model-agnostic.
+  - name: Speech
+    description: >-
+      Text-to-speech generation, with optional voice design or cloning.
+      Required only if your /loovie/capabilities advertises a `speech` section.
+      The reference workflow is VoxCPM2; the contract is model-agnostic.
   - name: Upload
     description: Operator-side helper for staging input references.
 components:
@@ -687,6 +695,62 @@ components:
           type: integer
           minimum: 1
           default: 2000
+    SpeechModel:
+      type: object
+      required:
+        - id
+        - label
+        - capabilities
+        - maxDurationSeconds
+      properties:
+        id:
+          type: string
+          pattern: ^[a-z0-9][a-z0-9._-]{0,63}$
+        label:
+          type: string
+        description:
+          type: string
+        default:
+          type: boolean
+        recommended:
+          type: boolean
+        vramGb:
+          type: number
+          minimum: 0
+        recommendedVramGb:
+          type: number
+          minimum: 0
+        capabilities:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/SpeechMode'
+        variants:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ModelVariant'
+        maxDurationSeconds:
+          type: integer
+          minimum: 1
+        supportsVoiceDesign:
+          type: boolean
+          default: false
+          description: Whether a voice can be built from a written description.
+        supportsVoiceClone:
+          type: boolean
+          default: false
+          description: Whether a voice can be copied from a reference clip.
+        maxReferenceAudioSeconds:
+          type: integer
+          minimum: 0
+          description: >-
+            Longest reference clip accepted for cloning, in seconds. Only
+            meaningful when `supportsVoiceClone` is true.
+        promptCharLimit:
+          type: integer
+          minimum: 1
+          default: 2000
     Models:
       type: object
       description: >-
@@ -713,6 +777,11 @@ components:
           minItems: 1
           items:
             $ref: '#/components/schemas/SfxModel'
+        speech:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/SpeechModel'
     Capabilities:
       type: object
       description: |
@@ -746,6 +815,8 @@ components:
           $ref: '#/components/schemas/MusicCapabilities'
         sfx:
           $ref: '#/components/schemas/SfxCapabilities'
+        speech:
+          $ref: '#/components/schemas/SpeechCapabilities'
     ImageCapabilities:
       type: object
       description: >-
@@ -933,6 +1004,50 @@ components:
           type: integer
           minimum: 1
           default: 2000
+    SpeechMode:
+      type: string
+      enum:
+        - t2sp
+      description: '`t2sp` = text-to-speech (text to read, optional voice guidance).'
+    SpeechCapabilities:
+      type: object
+      description: >-
+        Speech-generation capabilities. Omit this object entirely if the server
+        has no speech workflows. The reference model is VoxCPM2, but the
+        contract is model-agnostic: any backend that renders the requested text
+        as speech is valid. A `clone` variant takes exactly one reference clip;
+        a `design` variant takes none.
+      required:
+        - capabilities
+        - maxDurationSeconds
+      properties:
+        capabilities:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/SpeechMode'
+        maxDurationSeconds:
+          type: integer
+          minimum: 1
+          description: >-
+            Longest single render the server accepts, in whole seconds. The app
+            clamps the requested duration to this value.
+        supportsVoiceDesign:
+          type: boolean
+          default: false
+          description: Whether the server can build a voice from a description.
+        supportsVoiceClone:
+          type: boolean
+          default: false
+          description: Whether the server can copy a voice from a reference clip.
+        maxReferenceAudioSeconds:
+          type: integer
+          minimum: 0
+          description: Longest reference clip accepted for cloning, in seconds.
+        promptCharLimit:
+          type: integer
+          minimum: 1
+          default: 4000
     Health:
       type: object
       required:
@@ -1461,6 +1576,58 @@ components:
           description: >-
             Override workflow selection. Server resolves names like
             `stable-audio-3-t2s-small`.
+    SpeechCreateRequest:
+      type: object
+      required:
+        - prompt
+      properties:
+        prompt:
+          type: string
+          maxLength: 4000
+          description: The text to read aloud.
+        voice:
+          type: string
+          maxLength: 1000
+          description: >-
+            Voice guidance. For a `design` variant, a description of the voice
+            to create (age, gender, tone, pace). For a `clone` variant, an
+            optional style note steering the copied timbre.
+        reference_audio_urls:
+          type: array
+          maxItems: 1
+          items:
+            type: string
+            format: uri
+          description: >-
+            One reference clip to clone, required by a `clone` variant and
+            refused by a `design` variant. The clip should be the speaker's own
+            voice, or one the caller has permission to use.
+        model:
+          type: string
+          pattern: ^[a-z0-9][a-z0-9._-]{0,63}$
+          description: >-
+            Model id from `models.speech`. Omit to use the server's default
+            speech model.
+        mode:
+          $ref: '#/components/schemas/SpeechMode'
+        variant:
+          type: string
+          description: Variant id from the selected speech model.
+        duration:
+          type: integer
+          minimum: 1
+          description: >-
+            Target duration in seconds. Must not exceed
+            `speech.maxDurationSeconds`. Omit to let the model stop at the end
+            of the text.
+        seed:
+          type: integer
+          default: -1
+        workflow:
+          type: string
+          description: >-
+            Override workflow selection. Server resolves names like
+            `voxcpm2-t2sp-design`.
     UploadJsonRequest:
       type: object
       required:
@@ -1961,6 +2128,90 @@ paths:
       summary: Poll a sound-effect task
       description: Required only when `/loovie/capabilities` advertises an `sfx` section.
       operationId: getSfxStatus
+      parameters:
+        - name: taskId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Current task state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskStatus'
+        '400':
+          description: Malformed request (e.g. empty or non-ASCII `taskId`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '401':
+          description: Missing or invalid bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '404':
+          description: Task not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+  /speech/create:
+    post:
+      tags:
+        - Speech
+      summary: Start a speech generation
+      description: |
+        Required only when `/loovie/capabilities` advertises a `speech`
+        section. Accepts the text to read, optional voice guidance and, for a
+        `clone` variant, exactly one reference clip; returns a `taskId` the
+        caller polls via `/speech/status`.
+      operationId: createSpeech
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpeechCreateRequest'
+      responses:
+        '200':
+          description: Task accepted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskCreated'
+        '400':
+          description: >-
+            Malformed request (missing prompt, invalid enum, prompt >
+            promptCharLimit, duration > maxDurationSeconds, a reference clip
+            on a design variant or none on a clone variant, unknown workflow,
+            etc.).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '401':
+          description: Missing or invalid bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        '422':
+          description: Request body failed schema validation (e.g. wrong field types).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+  /speech/status:
+    get:
+      tags:
+        - Speech
+      summary: Poll a speech task
+      description: Required only when `/loovie/capabilities` advertises a `speech` section.
+      operationId: getSpeechStatus
       parameters:
         - name: taskId
           in: query
