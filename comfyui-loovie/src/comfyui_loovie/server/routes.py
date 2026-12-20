@@ -69,11 +69,19 @@ MUSIC_SCORE_CHAR_LIMIT = 100000
 # app-side SFX DTO bound.
 SFX_PROMPT_CHAR_LIMIT = 2000
 
+# Speech prompts are the words to read, so they can be a paragraph or a short
+# script; the voice description gets its own, smaller field.
+SPEECH_PROMPT_CHAR_LIMIT = 4000
+
 # Default text-to-music workflow when the request carries no `workflow`.
 _DEFAULT_MUSIC_WORKFLOW = "yue2-t2m-fast"
 
 # Default text-to-sound-effect workflow.
 _DEFAULT_SFX_WORKFLOW = "stable-audio-3-t2s-small"
+
+# Default text-to-speech workflow (voice design; the clone variant is selected
+# by `variant`).
+_DEFAULT_SPEECH_WORKFLOW = "voxcpm2-t2sp-design"
 
 # LTX 2.5 camera moves, expressed as explicit camera language. The model is
 # trained on cinematography terms, so a short clause steers the shot without a
@@ -487,6 +495,35 @@ def _inject_sfx_inputs(workflow: dict[str, Any], body: dict[str, Any]) -> None:
         inputs["seed"] = int(body.get("seed", -1))
 
 
+def _inject_speech_inputs(workflow: dict[str, Any], body: dict[str, Any]) -> None:
+    """Inject speech request values into `LoovieSpeechInput` nodes.
+
+    `prompt` is the text to speak and `voice` the voice description (design)
+    or style note (clone). `reference_audio` is the first `reference_audio_urls`
+    entry; the clone graph consumes it, the design graph ignores it. The node
+    downloads and decodes the clip, so a URL is enough here.
+    """
+
+    prompt = str(body.get("prompt", "") or "")
+    voice = str(body.get("voice", body.get("voice_description", "")) or "")
+    reference_audios = [
+        str(url).strip() for url in (body.get("reference_audio_urls") or []) if str(url).strip()
+    ]
+    reference_audio = reference_audios[0] if reference_audios else ""
+
+    for node in workflow.values():
+        if node.get("class_type", "") != "LoovieSpeechInput":
+            continue
+        inputs = node.setdefault("inputs", {})
+        inputs["prompt"] = prompt
+        inputs["voice"] = voice
+        inputs["reference_audio"] = reference_audio
+        inputs["seed"] = int(body.get("seed", -1))
+        duration = body.get("duration")
+        if duration is not None:
+            inputs["duration"] = float(duration)
+
+
 def _resolve_music_workflow_name(body: dict[str, Any], default: str = "yue2-t2m-fast") -> str:
     """Pick the music workflow id to run.
 
@@ -510,6 +547,7 @@ _MODEL_ERROR_MESSAGES: dict[str, str] = {
     "AUDIO_UNSUPPORTED": "That model does not generate audio.",
     "REFERENCES_UNSUPPORTED": "That model cannot take those references.",
     "REFERENCE_AUDIO_UNSUPPORTED": "That model cannot take reference audio here.",
+    "REFERENCE_AUDIO_REQUIRED": "Voice cloning requires a reference audio clip.",
     "REFERENCES_REQUIRED": "This mode requires at least one reference image.",
     "START_FRAME_REQUIRED": "This mode requires a start frame.",
     "END_FRAME_REQUIRED": "This mode requires an end frame.",
@@ -549,6 +587,8 @@ def _request_mode(body: dict[str, Any], modality: str) -> str:
         return "t2m"
     if modality == "sfx":
         return "t2s"
+    if modality == "speech":
+        return "t2sp"
     if modality == "image":
         return "i2i" if (body.get("image_urls") or body.get("mask_url")) else "t2i"
     # LTX 2.5 advanced operations. Explicit fields are unambiguous, so infer
@@ -1382,6 +1422,29 @@ async def get_sfx_status(request: web.Request) -> web.Response:
     return await _task_status_handler(request)
 
 
+@PromptServer.instance.routes.post("/speech/create")
+async def create_speech(request: web.Request) -> web.Response:
+    """Start a text-to-speech task.
+
+    Required only when `/loovie/capabilities` advertises a `speech` section.
+    Accepts the text to read, an optional voice description, and, for the
+    `clone` variant, exactly one reference audio clip; returns a `taskId` the
+    caller polls via `/speech/status`.
+    """
+    return await _create_task_handler(
+        request,
+        default_workflow=_DEFAULT_SPEECH_WORKFLOW,
+        prompt_char_limit=SPEECH_PROMPT_CHAR_LIMIT,
+        inject=_inject_speech_inputs,
+        modality="speech",
+    )
+
+
+@PromptServer.instance.routes.get("/speech/status")
+async def get_speech_status(request: web.Request) -> web.Response:
+    return await _task_status_handler(request)
+
+
 @PromptServer.instance.routes.post("/loovie/upload")
 async def upload_reference(request: web.Request) -> web.Response:
     """Stage a reference file in ComfyUI's input directory.
@@ -1493,6 +1556,7 @@ logger.info(
     "POST /videos/create, GET /videos/status, "
     "POST /music/create, GET /music/status, "
     "POST /sfx/create, GET /sfx/status, "
+    "POST /speech/create, GET /speech/status, "
     "POST /loovie/upload, "
     "GET /loovie/health, GET /loovie/capabilities"
 )

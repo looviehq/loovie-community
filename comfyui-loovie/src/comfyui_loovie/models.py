@@ -48,6 +48,10 @@ VIDEO_MODES = (
 SOURCE_VIDEO_MODES = ("edit", "retake", "extend", "upscale")
 IMAGE_MODES = ("t2i", "i2i")
 SFX_MODES = ("t2s",)
+# Speech generation. `t2sp` is text-to-speech; the variant decides whether the
+# voice comes from a written description (`design`) or a reference clip
+# (`clone`).
+SPEECH_MODES = ("t2sp",)
 
 # Camera moves the LTX 2.5 prompt conditioning understands. The reference
 # implementation turns these into explicit camera language in the prompt.
@@ -137,7 +141,7 @@ class VariantSpec:
 @dataclass(frozen=True)
 class ModelSpec:
     id: str
-    modality: str  # "image" | "video" | "music" | "sfx"
+    modality: str  # "image" | "video" | "music" | "sfx" | "speech"
     label: str
     description: str
     capabilities: tuple[str, ...]
@@ -184,6 +188,13 @@ class ModelSpec:
     # Whether the music graph can follow a caller-supplied ABC score instead
     # of writing its own (a cover of that score's melody and chords).
     supports_score: bool = False
+    # Speech-only capabilities. `voice_design` builds a voice from a written
+    # description; `voice_clone` copies timbre from a reference clip (bounded by
+    # `max_reference_audio_seconds`). Each is advertised only when the matching
+    # workflow is registered.
+    supports_voice_design: bool = False
+    supports_voice_clone: bool = False
+    max_reference_audio_seconds: int = 0
     supports_negative_prompt: bool = True
     # Image models only: honour the requested 1K/2K/4K resolution by scaling
     # the canvas (see `helpers.aspect_ratio.IMAGE_RESOLUTION_AREAS`) instead of
@@ -734,6 +745,45 @@ CATALOG: tuple[ModelSpec, ...] = (
         residency_group="moss-soundeffect-v2",
         default=False,
     ),
+    # ── speech ─────────────────────────────────────────────────────────────
+    ModelSpec(
+        id="voxcpm2",
+        modality="speech",
+        label="VoxCPM2",
+        description=(
+            "VoxCPM2 text-to-speech: design a voice from a written description, "
+            "clone a voice from a short reference clip, or narrate in a preset "
+            "voice. Apache-2.0, 30 languages, 48 kHz output."
+        ),
+        capabilities=("t2sp",),
+        variants=(
+            VariantSpec(
+                "design",
+                "Voice design",
+                "Build a voice from a description; no reference audio needed.",
+                default=True,
+            ),
+            VariantSpec(
+                "clone",
+                "Voice clone",
+                "Copy the timbre of a short reference clip, with optional style notes.",
+            ),
+        ),
+        workflows={
+            ("t2sp", "design"): "voxcpm2-t2sp-design",
+            ("t2sp", "clone"): "voxcpm2-t2sp-clone",
+        },
+        resolutions=(),
+        aspect_ratios=(),
+        max_duration_seconds=120,
+        supports_voice_design=True,
+        supports_voice_clone=True,
+        max_reference_audio_seconds=60,
+        prompt_char_limit=2000,
+        vram_gb=8,
+        recommended_vram_gb=12,
+        residency_group="voxcpm2",
+    ),
     # ── music / audio ──────────────────────────────────────────────────────
     ModelSpec(
         id="yue2",
@@ -1063,6 +1113,23 @@ def model_descriptor(spec: ModelSpec, *, default: bool) -> dict[str, Any]:
             for variant in spec.variants
         ]
         return descriptor
+    if spec.modality == "speech":
+        descriptor["maxDurationSeconds"] = spec.max_duration_seconds
+        descriptor["supportsVoiceDesign"] = spec.supports_voice_design
+        descriptor["supportsVoiceClone"] = spec.supports_voice_clone
+        if spec.supports_voice_clone:
+            descriptor["maxReferenceAudioSeconds"] = spec.max_reference_audio_seconds
+        descriptor["promptCharLimit"] = spec.prompt_char_limit
+        descriptor["variants"] = [
+            {
+                "id": variant.id,
+                "label": variant.label,
+                **({"description": variant.description} if variant.description else {}),
+                **({"default": True} if variant.default else {}),
+            }
+            for variant in spec.variants
+        ]
+        return descriptor
     if spec.modality == "image":
         descriptor["referenceCount"] = spec.reference_count
         if spec.bbox_format:
@@ -1196,6 +1263,8 @@ def legacy_section(spec: ModelSpec | None) -> dict[str, Any] | None:
     if spec.modality == "music":
         return _v1_music_section(spec)
     if spec.modality == "sfx":
+        return None
+    if spec.modality == "speech":
         return None
     return _v1_video_section(spec)
 
@@ -1394,6 +1463,21 @@ def validate_request_values(
             return "DURATION_UNSUPPORTED"
         if seconds < 1 or seconds > spec.max_duration_seconds:
             return "DURATION_UNSUPPORTED"
+        return None
+
+    if spec.modality == "speech":
+        if duration is not None:
+            try:
+                if float(duration) > spec.max_duration_seconds:
+                    return "DURATION_UNSUPPORTED"
+            except (TypeError, ValueError):
+                return "DURATION_UNSUPPORTED"
+        if reference_audio_count > 0 and not spec.supports_voice_clone:
+            return "REFERENCE_AUDIO_UNSUPPORTED"
+        if reference_audio_count > 1:
+            return "REFERENCE_AUDIO_UNSUPPORTED"
+        if variant.id == "clone" and reference_audio_count == 0:
+            return "REFERENCE_AUDIO_REQUIRED"
         return None
 
     if mode == "upscale" and resolution and resolution not in spec.upscale_resolutions:

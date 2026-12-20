@@ -42,7 +42,7 @@ def test_capabilities_advertise_direct_delivery_for_all_kinds() -> None:
     manifest = build_capabilities_manifest(ALL_WORKFLOWS, "test")
     assert manifest["delivery"] == {
         "directUpload": True,
-        "kinds": ["image", "video", "music", "sfx"],
+        "kinds": ["image", "video", "music", "sfx", "speech"],
     }
 
 
