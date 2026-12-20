@@ -311,3 +311,54 @@ def test_music_status_rejects_an_image_task_id() -> None:
     s = client.get(f"/music/status?taskId={task_id}", headers=headers)
     assert s.status_code == 404
     os.environ.pop("LOOVIE_API_TOKEN", None)
+
+
+# --- Speech -----------------------------------------------------------
+
+
+def test_speech_create_and_status_reach_success() -> None:
+    """Round trip the speech capability: create -> poll -> success with a
+    real WAV placeholder (magic bytes match)."""
+    os.environ["LOOVIE_API_TOKEN"] = "test-token"
+    headers = {"Authorization": "Bearer test-token"}
+    r = client.post(
+        "/speech/create",
+        json={
+            "prompt": "Welcome to the Loovie reference server.",
+            "mode": "t2sp",
+            "variant": "design",
+            "voice": "warm, low-pitched, unhurried",
+            "duration": 8,
+        },
+        headers=headers,
+    )
+    assert r.status_code == 200
+    task_id = r.json()["data"]["taskId"]
+
+    deadline = time.monotonic() + 5.0
+    body = None
+    while time.monotonic() < deadline:
+        s = client.get(f"/speech/status?taskId={task_id}", headers=headers)
+        assert s.status_code == 200
+        body = s.json()["data"]
+        if body["state"] in {"success", "failed"}:
+            break
+        time.sleep(0.5)
+
+    assert body is not None and body["state"] == "success"
+    decoded = json.loads(body["resultJson"])
+    result_url = decoded["resultUrls"][0]
+    assert result_url.startswith("data:audio/wav;base64,")
+    wav = base64.b64decode(result_url.split(",", 1)[1])
+    assert wav[:4] == b"RIFF" and wav[8:12] == b"WAVE"
+    os.environ.pop("LOOVIE_API_TOKEN", None)
+
+
+def test_speech_status_rejects_an_image_task_id() -> None:
+    os.environ["LOOVIE_API_TOKEN"] = "test-token"
+    headers = {"Authorization": "Bearer test-token"}
+    r = client.post("/images/create", json={"prompt": "x"}, headers=headers)
+    task_id = r.json()["data"]["taskId"]
+    s = client.get(f"/speech/status?taskId={task_id}", headers=headers)
+    assert s.status_code == 404
+    os.environ.pop("LOOVIE_API_TOKEN", None)
