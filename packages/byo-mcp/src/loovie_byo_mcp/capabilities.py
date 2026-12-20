@@ -8,9 +8,16 @@ from collections.abc import Callable, Sequence
 from typing import TypeVar
 
 from .contract import Capabilities, ContractClient, ContractError
-from .contract.models import ImageModel, ModelVariant, MusicModel, SfxModel, VideoModel
+from .contract.models import (
+    ImageModel,
+    ModelVariant,
+    MusicModel,
+    SfxModel,
+    SpeechModel,
+    VideoModel,
+)
 
-ModelT = TypeVar("ModelT", ImageModel, VideoModel, MusicModel, SfxModel)
+ModelT = TypeVar("ModelT", ImageModel, VideoModel, MusicModel, SfxModel, SpeechModel)
 
 
 class CapabilitiesRegistry:
@@ -70,7 +77,9 @@ def find_model(models: Sequence[ModelT], model_id: str | None) -> ModelT | None:
     return next((model for model in models if model.id == model_id), None)
 
 
-def default_variant(model: ImageModel | VideoModel | MusicModel | SfxModel) -> ModelVariant | None:
+def default_variant(
+    model: ImageModel | VideoModel | MusicModel | SfxModel | SpeechModel,
+) -> ModelVariant | None:
     if not model.variants:
         return None
     for variant in model.variants:

@@ -13,14 +13,15 @@ from .models import (
     ImageCreateRequest,
     MusicCreateRequest,
     SfxCreateRequest,
+    SpeechCreateRequest,
     TaskStatus,
     UploadResult,
     VideoCreateRequest,
 )
 
-TaskKind = Literal["images", "videos", "music", "sfx"]
+TaskKind = Literal["images", "videos", "music", "sfx", "speech"]
 
-TASK_KINDS: tuple[TaskKind, ...] = ("images", "videos", "music", "sfx")
+TASK_KINDS: tuple[TaskKind, ...] = ("images", "videos", "music", "sfx", "speech")
 
 CONTRACT_VERSION_HEADER = "x-loovie-byo-contract"
 
@@ -153,6 +154,10 @@ class ContractClient:
 
     async def create_sfx(self, request: SfxCreateRequest) -> str:
         data = await self._request_data("POST", "/sfx/create", json=request.payload())
+        return self._task_id(data)
+
+    async def create_speech(self, request: SpeechCreateRequest) -> str:
+        data = await self._request_data("POST", "/speech/create", json=request.payload())
         return self._task_id(data)
 
     # --- status ---------------------------------------------------------

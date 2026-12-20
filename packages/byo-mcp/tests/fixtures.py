@@ -133,6 +133,23 @@ def all_capabilities() -> dict[str, Any]:
                     "promptCharLimit": 2000,
                 }
             ],
+            "speech": [
+                {
+                    "id": "voxcpm2",
+                    "label": "VoxCPM2",
+                    "default": True,
+                    "capabilities": ["t2sp"],
+                    "variants": [
+                        {"id": "design", "label": "Voice design", "default": True},
+                        {"id": "clone", "label": "Voice clone"},
+                    ],
+                    "maxDurationSeconds": 120,
+                    "supportsVoiceDesign": True,
+                    "supportsVoiceClone": True,
+                    "maxReferenceAudioSeconds": 60,
+                    "promptCharLimit": 2000,
+                }
+            ],
         },
     }
 

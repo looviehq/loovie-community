@@ -123,11 +123,26 @@ class SfxModel(ContractModel):
     prompt_char_limit: int | None = None
 
 
+class SpeechModel(ContractModel):
+    id: str
+    label: str = ""
+    description: str | None = None
+    default: bool = False
+    capabilities: list[str] = Field(default_factory=list)
+    variants: list[ModelVariant] = Field(default_factory=list)
+    max_duration_seconds: int | None = None
+    supports_voice_design: bool = False
+    supports_voice_clone: bool = False
+    max_reference_audio_seconds: int | None = None
+    prompt_char_limit: int | None = None
+
+
 class ModelGroups(ContractModel):
     images: list[ImageModel] = Field(default_factory=list)
     ss_videos: list[VideoModel] = Field(default_factory=list, alias="ss_videos")
     music: list[MusicModel] = Field(default_factory=list)
     sfx: list[SfxModel] = Field(default_factory=list)
+    speech: list[SpeechModel] = Field(default_factory=list)
 
 
 class Delivery(ContractModel):
@@ -144,6 +159,7 @@ class Capabilities(ContractModel):
     ss_videos: dict[str, Any] | None = Field(default=None, alias="ss_videos")
     music: dict[str, Any] | None = None
     sfx: dict[str, Any] | None = None
+    speech: dict[str, Any] | None = None
     delivery: Delivery | None = None
 
 
@@ -249,6 +265,17 @@ class MusicCreateRequest(CreateRequest):
 class SfxCreateRequest(CreateRequest):
     prompt: str
     negative_prompt: str | None = None
+    model: str | None = None
+    mode: str | None = None
+    variant: str | None = None
+    duration: int | None = None
+    seed: int = -1
+
+
+class SpeechCreateRequest(CreateRequest):
+    prompt: str
+    voice: str | None = None
+    reference_audio_urls: list[str] | None = None
     model: str | None = None
     mode: str | None = None
     variant: str | None = None

@@ -37,6 +37,7 @@ async def test_all_modalities_register_every_tool(make_app) -> None:
         "generate_video",
         "generate_music",
         "generate_sfx",
+        "generate_speech",
     }
 
 
@@ -187,13 +188,15 @@ async def test_create_error_reports_fail_code(make_app) -> None:
     assert "Hint:" in text
 
 
-async def test_music_and_sfx_generation(make_app) -> None:
+async def test_music_sfx_and_speech_generation(make_app) -> None:
     app = make_app()
     async with connected_client(app.server) as session:
         music = await session.call_tool("generate_music", {"prompt": "folk", "duration": 30})
         sfx = await session.call_tool("generate_sfx", {"prompt": "rain"})
+        speech = await session.call_tool("generate_speech", {"prompt": "hello there"})
     assert "succeeded" in text_of(music)
     assert "succeeded" in text_of(sfx)
+    assert "succeeded" in text_of(speech)
 
 
 # --- always-on tools -------------------------------------------------------

@@ -7,6 +7,7 @@ from loovie_byo_mcp.contract.models import (
     ImageCreateRequest,
     MusicCreateRequest,
     SfxCreateRequest,
+    SpeechCreateRequest,
     VideoCreateRequest,
 )
 from loovie_byo_mcp.validation import (
@@ -14,6 +15,7 @@ from loovie_byo_mcp.validation import (
     validate_image,
     validate_music,
     validate_sfx,
+    validate_speech,
     validate_video,
 )
 from tests.fixtures import all_capabilities
@@ -426,4 +428,71 @@ def test_sfx_duration_and_negative_prompt(caps: Capabilities) -> None:
         validate_sfx,
         SfxCreateRequest(prompt="rain", negative_prompt="music"),
         local,
+    )
+
+
+# --- speech ----------------------------------------------------------------
+
+
+def test_speech_happy_path(caps: Capabilities) -> None:
+    model = validate_speech(SpeechCreateRequest(prompt="hello", duration=30), caps)
+    assert model.id == "voxcpm2"
+
+
+def test_speech_duration_limit(caps: Capabilities) -> None:
+    expect(
+        "DURATION_UNSUPPORTED",
+        validate_speech,
+        SpeechCreateRequest(prompt="hello", duration=121),
+        caps,
+    )
+
+
+def test_speech_clone_requires_reference_audio(caps: Capabilities) -> None:
+    expect(
+        "REFERENCE_AUDIO_REQUIRED",
+        validate_speech,
+        SpeechCreateRequest(prompt="hello", variant="clone"),
+        caps,
+    )
+    validate_speech(
+        SpeechCreateRequest(
+            prompt="hello",
+            variant="clone",
+            reference_audio_urls=["https://example.com/voice.wav"],
+        ),
+        caps,
+    )
+
+
+def test_speech_reference_audio_needs_clone_support(caps: Capabilities) -> None:
+    raw = all_capabilities()
+    raw["models"]["speech"][0]["supportsVoiceClone"] = False
+    local = Capabilities.model_validate(raw)
+    expect(
+        "REFERENCE_AUDIO_UNSUPPORTED",
+        validate_speech,
+        SpeechCreateRequest(prompt="hello", reference_audio_urls=["https://example.com/voice.wav"]),
+        local,
+    )
+
+
+def test_speech_accepts_only_one_reference_clip(caps: Capabilities) -> None:
+    expect(
+        "REFERENCE_AUDIO_UNSUPPORTED",
+        validate_speech,
+        SpeechCreateRequest(
+            prompt="hello",
+            reference_audio_urls=["https://example.com/a.wav", "https://example.com/b.wav"],
+        ),
+        caps,
+    )
+
+
+def test_speech_reference_audio_must_be_http(caps: Capabilities) -> None:
+    expect(
+        "REFERENCES_UNSUPPORTED",
+        validate_speech,
+        SpeechCreateRequest(prompt="hello", reference_audio_urls=["file:///etc/passwd"]),
+        caps,
     )
