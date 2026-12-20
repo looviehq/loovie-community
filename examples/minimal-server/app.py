@@ -162,6 +162,23 @@ CAPABILITIES: dict[str, Any] = {
                 "promptCharLimit": 2000,
             }
         ],
+        "speech": [
+            {
+                "id": "placeholder-speech",
+                "label": "Placeholder Speech",
+                "default": True,
+                "capabilities": ["t2sp"],
+                "variants": [
+                    {"id": "design", "label": "Voice design", "default": True},
+                    {"id": "clone", "label": "Voice clone"},
+                ],
+                "maxDurationSeconds": 120,
+                "supportsVoiceDesign": True,
+                "supportsVoiceClone": True,
+                "maxReferenceAudioSeconds": 60,
+                "promptCharLimit": 2000,
+            }
+        ],
     },
     # v1 compatibility view: released app builds read these.
     "images": {
@@ -195,6 +212,14 @@ CAPABILITIES: dict[str, Any] = {
         "supportsNegativePrompt": True,
         "promptCharLimit": 2000,
     },
+    "speech": {
+        "capabilities": ["t2sp"],
+        "maxDurationSeconds": 120,
+        "supportsVoiceDesign": True,
+        "supportsVoiceClone": True,
+        "maxReferenceAudioSeconds": 60,
+        "promptCharLimit": 2000,
+    },
 }
 
 
@@ -203,7 +228,7 @@ CAPABILITIES: dict[str, Any] = {
 
 class _Task(BaseModel):
     task_id: str
-    kind: Literal["image", "video", "music", "sfx"]
+    kind: Literal["image", "video", "music", "sfx", "speech"]
     state: Literal["pending", "processing", "success", "failed"] = "pending"
     created_at: float
     elapsed_seconds: float = 0.0
@@ -242,7 +267,7 @@ def _advance(task: _Task) -> None:
             if task.kind == "image"
             else (
                 "data:audio/wav;base64," + base64.b64encode(_WAV_MINIMAL).decode("ascii")
-                if task.kind in {"music", "sfx"}
+                if task.kind in {"music", "sfx", "speech"}
                 else "data:video/mp4;base64," + base64.b64encode(_MP4_MINIMAL).decode("ascii")
             )
         )
@@ -461,6 +486,37 @@ async def create_sfx(body: SfxCreateRequest) -> JSONResponse:
 async def get_sfx_status(taskId: str) -> JSONResponse:
     task = TASKS.get(taskId)
     if not task or task.kind != "sfx":
+        return JSONResponse({"code": 404, "msg": "Task not found"}, status_code=404)
+    _advance(task)
+    return JSONResponse({"code": 200, "data": _task_to_payload(task)})
+
+
+# --- Speech -----------------------------------------------------------
+
+
+class SpeechCreateRequest(BaseModel):
+    prompt: str = Field(..., max_length=4000)
+    voice: str | None = Field(default=None, max_length=1000)
+    reference_audio_urls: list[str] | None = None
+    model: str | None = None
+    mode: Literal["t2sp"] | None = None
+    variant: str | None = None
+    duration: int | None = Field(default=None, ge=1)
+    seed: int = -1
+    workflow: str | None = None
+
+
+@app.post("/speech/create", tags=["Speech"], dependencies=[Depends(require_bearer)])
+async def create_speech(body: SpeechCreateRequest) -> JSONResponse:
+    task_id = _make_task_id()
+    TASKS[task_id] = _Task(task_id=task_id, kind="speech", created_at=time.monotonic())
+    return JSONResponse({"code": 200, "data": {"taskId": task_id}})
+
+
+@app.get("/speech/status", tags=["Speech"], dependencies=[Depends(require_bearer)])
+async def get_speech_status(taskId: str) -> JSONResponse:
+    task = TASKS.get(taskId)
+    if not task or task.kind != "speech":
         return JSONResponse({"code": 404, "msg": "Task not found"}, status_code=404)
     _advance(task)
     return JSONResponse({"code": 200, "data": _task_to_payload(task)})
