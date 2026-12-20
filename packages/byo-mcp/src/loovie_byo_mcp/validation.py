@@ -18,15 +18,18 @@ from .contract.models import (
     Capabilities,
     ImageCreateRequest,
     ImageModel,
+    ModelVariant,
     MusicCreateRequest,
     MusicModel,
     SfxCreateRequest,
     SfxModel,
+    SpeechCreateRequest,
+    SpeechModel,
     VideoCreateRequest,
     VideoModel,
 )
 
-ModelT = TypeVar("ModelT", ImageModel, VideoModel, MusicModel, SfxModel)
+ModelT = TypeVar("ModelT", ImageModel, VideoModel, MusicModel, SfxModel, SpeechModel)
 
 _SOURCE_MODES = frozenset({"edit", "retake", "extend", "upscale"})
 
@@ -70,10 +73,10 @@ def _resolve_mode(mode: str | None, capabilities: Sequence[str]) -> str | None:
 
 
 def _resolve_variant(
-    model: ImageModel | VideoModel | MusicModel | SfxModel,
+    model: ImageModel | VideoModel | MusicModel | SfxModel | SpeechModel,
     variant_id: str | None,
     mode: str | None,
-) -> None:
+) -> ModelVariant | None:
     if variant_id is None:
         variant = default_variant(model)
     else:
@@ -95,6 +98,7 @@ def _resolve_variant(
             "VARIANT_UNSUPPORTED",
             f"Variant {variant.id!r} does not support mode {mode!r}.",
         )
+    return variant
 
 
 def _check_prompt(prompt: str, limit: int | None, default_limit: int) -> None:
@@ -367,4 +371,29 @@ def validate_sfx(request: SfxCreateRequest, caps: Capabilities) -> SfxModel:
         )
     if request.negative_prompt and not model.supports_negative_prompt:
         _fail("MODE_UNSUPPORTED", "This model does not accept a negative prompt.")
+    return model
+
+
+def validate_speech(request: SpeechCreateRequest, caps: Capabilities) -> SpeechModel:
+    model = _resolve_model(caps.models.speech, request.model, "speech")
+    mode = _resolve_mode(request.mode, model.capabilities)
+    variant = _resolve_variant(model, request.variant, mode)
+    _check_prompt(request.prompt, model.prompt_char_limit, 4000)
+    if (
+        request.duration is not None
+        and model.max_duration_seconds is not None
+        and request.duration > model.max_duration_seconds
+    ):
+        _fail(
+            "DURATION_UNSUPPORTED",
+            f"duration exceeds this model's maximum of {model.max_duration_seconds}s.",
+        )
+    references = request.reference_audio_urls or []
+    _check_urls(references, field="reference_audio_urls")
+    if references and not model.supports_voice_clone:
+        _fail("REFERENCE_AUDIO_UNSUPPORTED", "This model cannot clone from reference audio.")
+    if len(references) > 1:
+        _fail("REFERENCE_AUDIO_UNSUPPORTED", "Only one reference clip is accepted.")
+    if variant is not None and variant.id == "clone" and not references:
+        _fail("REFERENCE_AUDIO_REQUIRED", "Voice cloning requires a reference audio clip.")
     return model

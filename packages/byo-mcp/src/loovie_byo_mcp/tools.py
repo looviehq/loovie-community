@@ -18,6 +18,7 @@ from .contract import (
     JobTimeoutError,
     MusicCreateRequest,
     SfxCreateRequest,
+    SpeechCreateRequest,
     TaskFailedError,
     TaskKind,
     VideoCreateRequest,
@@ -36,6 +37,7 @@ from .validation import (
     validate_image,
     validate_music,
     validate_sfx,
+    validate_speech,
     validate_video,
 )
 
@@ -153,6 +155,8 @@ class Toolset:
             tools.append(self._music_tool(caps))
         if caps.models.sfx:
             tools.append(self._sfx_tool(caps))
+        if caps.models.speech:
+            tools.append(self._speech_tool(caps))
         return tools
 
     async def call(
@@ -173,6 +177,7 @@ class Toolset:
             "generate_video": self._call_generate_video,
             "generate_music": self._call_generate_music,
             "generate_sfx": self._call_generate_sfx,
+            "generate_speech": self._call_generate_speech,
         }.get(name)
         if handler is None:
             return error_blocks(f"Unknown tool {name!r}.")
@@ -225,7 +230,7 @@ class Toolset:
                     },
                     "kind": {
                         "type": "string",
-                        "enum": ["images", "videos", "music", "sfx"],
+                        "enum": ["images", "videos", "music", "sfx", "speech"],
                         "description": (
                             "Modality of the task. Optional when this MCP process created "
                             "the task; required after a restart."
@@ -252,7 +257,7 @@ class Toolset:
                     },
                     "kind": {
                         "type": "string",
-                        "enum": ["images", "videos", "music", "sfx"],
+                        "enum": ["images", "videos", "music", "sfx", "speech"],
                         "description": (
                             "Modality of the task. Optional when known from this process."
                         ),
@@ -616,6 +621,66 @@ class Toolset:
             input_schema={"type": "object", "properties": props, "required": ["prompt"]},
         )
 
+    def _speech_tool(self, caps: Capabilities) -> types.Tool:
+        models = caps.models.speech
+        modes = _union(c for m in models for c in m.capabilities)
+        variants = _union(v.id for m in models for v in m.variants)
+        max_duration = max((m.max_duration_seconds or 0 for m in models), default=0)
+        max_prompt = max((m.prompt_char_limit or 4000 for m in models), default=4000)
+        supports_design = any(m.supports_voice_design for m in models)
+        supports_clone = any(m.supports_voice_clone for m in models)
+        props: dict[str, Any] = {
+            "prompt": {
+                "type": "string",
+                "maxLength": max_prompt,
+                "description": "The text to read aloud.",
+            },
+            "model": {
+                "type": "string",
+                "enum": [m.id for m in models],
+                "description": "Speech model id; omit for the server default.",
+            },
+        }
+        if modes:
+            props["mode"] = {"type": "string", "enum": modes}
+        if variants:
+            props["variant"] = {"type": "string", "enum": variants}
+        if supports_design:
+            props["voice"] = {
+                "type": "string",
+                "description": (
+                    "Voice guidance: a description of the voice to design, or a style "
+                    "note when cloning."
+                ),
+            }
+        if supports_clone:
+            props["reference_audio_urls"] = {
+                "type": "array",
+                "items": {"type": "string"},
+                "maxItems": 1,
+                "description": (
+                    "One reference clip to clone. Use the speaker's own voice or one you "
+                    "have permission to use."
+                ),
+            }
+        if max_duration:
+            props["duration"] = {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": max_duration,
+                "description": f"Target duration in seconds (max {max_duration}).",
+            }
+        props["seed"] = {"type": "integer", "default": -1}
+        props.update(_control_props())
+        return types.Tool(
+            name="generate_speech",
+            description=(
+                "Generate speech on the Loovie BYO server, optionally designing or "
+                f"cloning a voice. {_BLOCKING_NOTE}\n\nModels:\n{_model_lines(models)}"
+            ),
+            input_schema={"type": "object", "properties": props, "required": ["prompt"]},
+        )
+
     # --- handlers -------------------------------------------------------
 
     async def _call_health(
@@ -662,6 +727,7 @@ class Toolset:
             "videos": len(caps.models.ss_videos),
             "music": len(caps.models.music),
             "sfx": len(caps.models.sfx),
+            "speech": len(caps.models.speech),
         }
         summary = ", ".join(f"{key}: {value}" for key, value in counts.items())
         return [
@@ -677,7 +743,7 @@ class Toolset:
     def _resolve_kind(self, args: dict[str, Any]) -> TaskKind:
         task_id = str(args.get("task_id") or "")
         kind = args.get("kind")
-        if kind in {"images", "videos", "music", "sfx"}:
+        if kind in {"images", "videos", "music", "sfx", "speech"}:
             return cast(TaskKind, kind)
         known = self._runtime.task_kinds.get(task_id)
         if known is not None:
@@ -806,6 +872,22 @@ class Toolset:
             kind="sfx",
             label=f"sfx with {model.id}",
             create=lambda: self._runtime.client.create_sfx(request),
+            context=context,
+            wait=wait,
+            timeout=timeout,
+        )
+
+    async def _call_generate_speech(
+        self, args: dict[str, Any], context: ToolCallContext
+    ) -> list[types.ContentBlock]:
+        wait, timeout = _pop_control(args)
+        caps = await self._runtime.registry.get()
+        request = SpeechCreateRequest.model_validate(args)
+        model = validate_speech(request, caps)
+        return await self._generate(
+            kind="speech",
+            label=f"speech with {model.id}",
+            create=lambda: self._runtime.client.create_speech(request),
             context=context,
             wait=wait,
             timeout=timeout,
