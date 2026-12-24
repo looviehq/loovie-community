@@ -1,7 +1,8 @@
 """Streamable HTTP entrypoint: ``loovie-byo-mcp-http``.
 
-Serves the MCP endpoint at ``/mcp``. Auth mirrors the BYO contract: loopback
-callers may connect without a token; remote callers must present
+Serves the MCP endpoint at ``/mcp``. Auth mirrors the BYO contract: callers on
+this machine may connect without a token; remote callers, including those arriving
+through a tunnel or proxy, must present
 ``Authorization: Bearer <LOOVIE_API_TOKEN>`` and are refused when no token is
 configured (fail closed).
 """
@@ -15,14 +16,12 @@ from typing import Any
 
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 
+from ..auth import is_local_caller
 from ..config import Settings
 from ..server import LoovieMcpServer
 from ._args import parse_settings
 
 logger = logging.getLogger(__name__)
-
-_LOOPBACK = {"127.0.0.1", "::1", "localhost"}
-
 
 def _client_host(scope: dict[str, Any]) -> str:
     client = scope.get("client")
@@ -30,11 +29,11 @@ def _client_host(scope: dict[str, Any]) -> str:
 
 
 def _authorized(scope: dict[str, Any], token: str | None) -> bool:
-    if _client_host(scope) in _LOOPBACK:
+    headers = {key.lower(): value for key, value in scope.get("headers") or []}
+    if is_local_caller(_client_host(scope), (key.decode("latin-1") for key in headers)):
         return True
     if not token:
         return False
-    headers = {key.lower(): value for key, value in scope.get("headers") or []}
     raw = headers.get(b"authorization", b"")
     if not isinstance(raw, (bytes, bytearray)):
         return False

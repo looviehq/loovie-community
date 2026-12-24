@@ -37,6 +37,26 @@ def _make_request(*, peer_host: str | None, auth_header: str | None = None, path
 # ---------------------------------------------------------------------
 
 
+@pytest.mark.parametrize(
+    "header", ["Forwarded", "X-Forwarded-For", "X-Real-IP", "CF-Connecting-IP"]
+)
+def test_loopback_proxy_is_not_local(header: str) -> None:
+    from comfyui_loovie.server.routes import _is_local_request
+
+    request = _make_request(peer_host="127.0.0.1")
+    request.headers[header] = "203.0.113.7"
+    assert _is_local_request(request) is False
+
+
+def test_embedded_mcp_call_stays_local() -> None:
+    from comfyui_loovie.server.routes import _is_local_request
+
+    request = _make_request(peer_host="127.0.0.1")
+    request.headers["X-Forwarded-Host"] = "studio.example.com"
+    request.headers["X-Forwarded-Proto"] = "https"
+    assert _is_local_request(request) is True
+
+
 def test_loopback_v4_is_local() -> None:
     from comfyui_loovie.server.routes import _is_local_request
 

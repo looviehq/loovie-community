@@ -66,13 +66,20 @@ _WAV_MINIMAL = base64.b64decode(
 # --- Auth --------------------------------------------------------------
 
 
+# A tunnel or reverse proxy on this machine connects from loopback on behalf of a
+# remote caller and says so with one of these.
+_PROXY_HEADERS = ("forwarded", "x-forwarded-for", "x-real-ip", "cf-connecting-ip")
+
+
 def _is_local_request(request: Request) -> bool:
+    if any(name in request.headers for name in _PROXY_HEADERS):
+        return False
     host = request.client.host if request.client else ""
     return host in {"127.0.0.1", "::1", "localhost"}
 
 
 async def require_bearer(request: Request) -> None:
-    """Bearer-token enforcement. Localhost bypasses; otherwise the
+    """Bearer-token enforcement. Callers on this machine bypass; otherwise the
     configured ``LOOVIE_API_TOKEN`` must match. **Fail-closed when no
     token is configured.**"""
     if _is_local_request(request):

@@ -176,7 +176,7 @@ Failures return the server's `failCode`/`failMsg` with an actionable hint (for e
 
 ## Security
 
-The MCP endpoint mirrors the contract's auth model: loopback callers may connect without a token, remote callers must present `Authorization: Bearer $LOOVIE_API_TOKEN`, and remote requests are refused when no token is configured (fail closed). The token is read from the environment or a CLI flag; it is never a tool parameter, so it does not end up in a conversation transcript.
+The MCP endpoint mirrors the contract's auth model: callers on the same machine may connect without a token, remote callers (including those arriving through a tunnel or reverse proxy) must present `Authorization: Bearer $LOOVIE_API_TOKEN`, and remote requests are refused when no token is configured (fail closed). The token is read from the environment or a CLI flag; it is never a tool parameter, so it does not end up in a conversation transcript.
 
 ## Troubleshooting
 

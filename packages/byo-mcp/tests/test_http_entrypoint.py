@@ -37,6 +37,17 @@ def test_remote_requires_the_matching_token() -> None:
     assert _authorized(scope(host="203.0.113.5"), "s3cret") is False
 
 
+def test_loopback_proxy_needs_the_token() -> None:
+    scope = {
+        "client": ("127.0.0.1", 50000),
+        "headers": [(b"x-forwarded-for", b"203.0.113.7")],
+    }
+    assert not _authorized(scope, None)
+    assert not _authorized(scope, "secret")
+    scope["headers"].append((b"authorization", b"Bearer secret"))
+    assert _authorized(scope, "secret")
+
+
 def test_create_app_returns_starlette_app() -> None:
     from starlette.applications import Starlette
 

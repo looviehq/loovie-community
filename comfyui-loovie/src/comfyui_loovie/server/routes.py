@@ -115,8 +115,16 @@ _DEFAULT_SOURCE_STRENGTH = {"edit": 0.5, "motion": 0.9, "retake": 1.0, "extend":
 # --- auth -------------------------------------------------------------------
 
 
+# A tunnel or reverse proxy on this machine connects from loopback on behalf of a
+# remote caller and says so with one of these. X-Forwarded-Host is not listed:
+# the embedded MCP adapter sends it on its own loopback calls.
+_PROXY_HEADERS = ("Forwarded", "X-Forwarded-For", "X-Real-IP", "CF-Connecting-IP")
+
+
 def _is_local_request(request: web.Request) -> bool:
-    """True if the request comes from the loopback interface."""
+    """True if the caller is on this machine, not proxied through it."""
+    if any(name in request.headers for name in _PROXY_HEADERS):
+        return False
     peername = request.transport.get_extra_info("peername") if request.transport else None
     if not peername:
         return False
@@ -128,7 +136,7 @@ def _check_auth(request: web.Request) -> web.Response | None:
     """Validate the bearer token. Returns a 401 response or None on success.
 
     Fail-closed semantics: remote requests with no configured token are
-    refused. Localhost callers always bypass. Public probe endpoints
+    refused. Callers on this machine bypass; proxied ones count as remote. Public probe endpoints
     (`/loovie/health`, `/loovie/capabilities`) bypass auth at the
     decorator boundary and never reach this function.
     """
