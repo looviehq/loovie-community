@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Any
 
 from ..helpers.image_cache import validate_url
+from ..helpers.own_files import resolve_own_file
 
 logger = logging.getLogger("comfyui_loovie.nodes.audio_input")
 
@@ -67,6 +68,9 @@ def _url_to_filename(url: str) -> str:
 
 def _download(url: str) -> Path:
     """Fetch `url` into the input cache, reusing a previous copy when present."""
+    own_file = resolve_own_file(url)
+    if own_file is not None:
+        return own_file
     validate_url(url)
     filepath = _cache_dir() / _url_to_filename(url)
     if filepath.exists() and filepath.stat().st_size > 0:

@@ -38,6 +38,7 @@ from ..helpers.aspect_ratio import (
 )
 from ..helpers.image_cache import image_size
 from ..helpers.model_files import describe_missing_files, missing_model_files
+from ..helpers.own_files import remember_base_url
 from ..models import (
     available_models,
     default_model,
@@ -154,12 +155,21 @@ def _check_auth(request: web.Request) -> web.Response | None:
 
 
 def _resolve_output_base_url(request: web.Request) -> str:
+    """Public base URL for result links, recorded so we recognise them as inputs."""
+    base_url = _public_base_url(request)
+    remember_base_url(base_url)
+    # Links handed out before an address was configured, or to local callers.
+    remember_base_url(WorkflowManager.get_instance().output_base_url)
+    return base_url
+
+
+def _public_base_url(request: web.Request) -> str:
     """Derive the public base URL for `/view?...` result URLs.
 
     Result URLs must be reachable by the calling device, so we honour
     deployment env vars first (RunPod proxy, an explicit public URL),
     then fall back to the inbound request's host headers, and finally
-    to the loopback default.
+    to the loopback default on the port ComfyUI listens on.
     """
     runpod_id = os.environ.get("RUNPOD_POD_ID", "").strip()
     if runpod_id:
@@ -846,6 +856,10 @@ async def _setup_and_submit(
             status=400,
         )
 
+    # Resolved before any input is read: reading one of our own result links
+    # depends on this address being recorded.
+    output_base_url = _resolve_output_base_url(request)
+
     inject = inject or _inject_inputs
     # Explicitly initialised: the `resolve_name` path leaves it unset, and
     # every later use is guarded by `mode is not None`. Keeps the local
@@ -1087,7 +1101,7 @@ async def _setup_and_submit(
         task_id=task.task_id,
         comfy_prompt_id=comfy_prompt_id,
         comfy_api_url=wf_manager.comfy_api_url,
-        output_base_url=_resolve_output_base_url(request),
+        output_base_url=output_base_url,
         max_wait_seconds=wf_manager.get_max_wait_seconds(workflow_name),
         poll_interval_seconds=wf_manager.poll_interval_seconds,
     )

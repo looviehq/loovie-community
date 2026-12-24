@@ -4,7 +4,8 @@ Downloads HTTP(S) image references into ComfyUI's `input/` directory,
 sniffs the magic bytes, and returns a path relative to the input dir
 that ComfyUI nodes can pass straight to `LoadImage`. SSRF protections:
 the URL must be HTTP(S), and the hostname must not resolve to a
-private/loopback/link-local IP.
+private/loopback/link-local IP. This server's own `/view` links are read
+from disk instead of being fetched.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ import urllib.request
 from pathlib import Path
 
 from ..validators import sniff_image_mime
+from .own_files import resolve_own_file
 
 logger = logging.getLogger("comfyui_loovie.helpers.image_cache")
 
@@ -96,18 +98,24 @@ def cache_image(url: str) -> str:
     if local is not None:
         return local
 
-    validate_url(url)
-
     filename = _url_to_filename(url)
     filepath = _cache_dir() / filename
-    if filepath.exists():
-        return f"{_CACHE_SUBDIR}/{filename}"
 
-    logger.info("Downloading image: %s -> %s", url[:80], filename)
-    req = urllib.request.Request(url, method="GET")
-    req.add_header("User-Agent", "comfyui-loovie/0.1")
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        data = resp.read()
+    own_file = resolve_own_file(url)
+    if own_file is not None:
+        # Copied every time: ComfyUI reuses output names once the folder is
+        # cleared, so an earlier copy for this URL may be a different picture.
+        data = own_file.read_bytes()
+    else:
+        validate_url(url)
+        if filepath.exists():
+            return f"{_CACHE_SUBDIR}/{filename}"
+
+        logger.info("Downloading image: %s -> %s", url[:80], filename)
+        req = urllib.request.Request(url, method="GET")
+        req.add_header("User-Agent", "comfyui-loovie/0.1")
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = resp.read()
     if not data:
         raise ValueError("Downloaded image is empty")
     if sniff_image_mime(data) is None:

@@ -20,8 +20,8 @@ api_token: ""  # source from env LOOVIE_API_TOKEN
 
 # Public-facing base URL the server returns in result URLs. Overridden at
 # request time by the inbound Host header (or RUNPOD_POD_ID / LOOVIE_PUBLIC_URL
-# env vars when set).
-output_base_url: "http://127.0.0.1:8188"
+# env vars when set). Defaults to comfy_api_url, which follows ComfyUI's port.
+# output_base_url: "http://127.0.0.1:8188"
 
 # Global cap on a single generation. Per-workflow overrides below.
 max_wait_seconds: 1800

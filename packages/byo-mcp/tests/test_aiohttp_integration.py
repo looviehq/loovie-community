@@ -90,7 +90,7 @@ async def test_serve_asgi_streams_chunks() -> None:
 
 
 async def test_mount_mcp_full_handshake(monkeypatch) -> None:
-    fake = FakeBYO(all_capabilities())
+    fake = FakeBYO(all_capabilities(), token=None)
     real_server = integration.LoovieMcpServer
 
     def factory(settings):
@@ -149,6 +149,24 @@ async def test_mount_mcp_full_handshake(monkeypatch) -> None:
         names = {tool["name"] for tool in payload["result"]["tools"]}
         assert "generate_image" in names
         assert "generate_video" in names
+
+        called = await client.post(
+            "/mcp",
+            headers={**headers, "Host": "192.168.1.20:8199"},
+            json={
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "tools/call",
+                "params": {
+                    "name": "generate_image",
+                    "arguments": {"prompt": "a paper boat", "wait": False},
+                },
+            },
+        )
+        result = _sse_json(await called.text())["result"]
+        assert not result.get("isError"), result
+        create = next(r for r in fake.requests if r.url.path == "/images/create")
+        assert create.headers["x-forwarded-host"] == "192.168.1.20:8199"
     finally:
         await client.close()
 

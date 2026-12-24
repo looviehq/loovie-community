@@ -16,6 +16,7 @@ from .capabilities import CapabilitiesRegistry
 from .config import Settings
 from .contract import ContractClient, ContractError
 from .jobs import JobRunner
+from .origin import ClientOrigin, origin_from_headers, use_origin
 from .results import error_blocks
 from .tools import ToolCallContext, ToolRuntime, Toolset
 from .validation import ValidationFailure
@@ -85,7 +86,8 @@ class LoovieMcpServer:
             notify_tools_changed=ctx.session.send_tool_list_changed,
         )
         try:
-            blocks = await self.toolset.call(params.name, params.arguments, context)
+            with use_origin(self._client_origin(ctx)):
+                blocks = await self.toolset.call(params.name, params.arguments, context)
         except ValidationFailure as exc:
             return types.CallToolResult(
                 content=error_blocks(exc.message, fail_code=exc.fail_code),
@@ -163,6 +165,13 @@ class LoovieMcpServer:
         )
 
     # --- request-scoped helpers ----------------------------------------
+
+    def _client_origin(self, ctx: ServerRequestContext[Any]) -> ClientOrigin | None:
+        """Where the client reached us, or None over stdio and when standalone."""
+        request: Any = ctx.request
+        if not self.settings.forward_client_origin or request is None:
+            return None
+        return origin_from_headers(request.headers, request.url.scheme)
 
     async def _report_progress(
         self,

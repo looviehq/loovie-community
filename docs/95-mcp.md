@@ -166,7 +166,13 @@ Use the stdio command above, or `http://127.0.0.1:8188/mcp` when the client supp
 
 `generate_*` creates the task, polls its status endpoint, streams MCP progress notifications (`progress`, elapsed, current node), and returns the result when it finishes. Pass `wait=false` to get the `taskId` immediately and resume with `wait_for_task`. `get_task_status` checks a task at any time; `kind` is remembered for tasks this process created, and required after a restart.
 
-Results: `data:` URIs come back as native image/audio content; served URLs come back as markdown plus a resource link. Failures return the server's `failCode`/`failMsg` with an actionable hint (for example `MODEL_FILES_MISSING` tells you to download the model on the server).
+Results: `data:` URIs come back as native image/audio content; served URLs come back as markdown plus a resource link.
+
+Links use the address your MCP client connected to when it uses the embedded `/mcp` route, so a client on another machine gets links it can open. If you connect through a proxy or tunnel, it must also route `/view`. A stdio or standalone HTTP adapter uses the address in `--url`; when that is loopback, set `LOOVIE_PUBLIC_URL` on the BYO server (for example `http://192.168.1.20:8188`) to get links for other devices. `LOOVIE_PUBLIC_URL` always wins when set.
+
+A result link can be passed straight back as an input, for example a generated image as a video's start frame.
+
+Failures return the server's `failCode`/`failMsg` with an actionable hint (for example `MODEL_FILES_MISSING` tells you to download the model on the server).
 
 ## Security
 
@@ -180,4 +186,5 @@ The MCP endpoint mirrors the contract's auth model: loopback callers may connect
 | `Cannot reach the Loovie BYO server` | The BYO server is not running or the URL is wrong; check `curl $LOOVIE_BYO_URL/loovie/health`. |
 | `401 Unauthorized` | Set `LOOVIE_API_TOKEN` (or `--token`) to the server's token when connecting remotely. |
 | Generation times out in the client | The job keeps running server-side. Use `wait_for_task` with the returned task id, or raise `--job-timeout`. |
+| Result links point at `127.0.0.1` | Connect to `/mcp` by the server's network address, or set `LOOVIE_PUBLIC_URL` on the BYO server and restart it. |
 | `MODEL_FILES_MISSING` | Download the checkpoint on the BYO server; see [`25-huggingface-and-gated-models.md`](25-huggingface-and-gated-models.md). |
