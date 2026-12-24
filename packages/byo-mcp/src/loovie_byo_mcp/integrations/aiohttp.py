@@ -154,7 +154,12 @@ def mount_mcp(
     mirroring the BYO contract's auth model. Without a configured token remote
     requests are refused (fail closed).
     """
-    settings = Settings(base_url=base_url, token=token, transport="http")
+    settings = Settings(
+        base_url=base_url,
+        token=token,
+        transport="http",
+        forward_client_origin=True,
+    )
     mount = _Mount(settings)
 
     async def handle(request: web.Request) -> web.StreamResponse:

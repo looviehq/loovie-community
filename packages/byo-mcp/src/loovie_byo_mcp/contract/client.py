@@ -6,6 +6,7 @@ from typing import Any, Literal
 
 import httpx
 
+from ..origin import forwarded_headers
 from .errors import ContractError
 from .models import (
     Capabilities,
@@ -70,8 +71,9 @@ class ContractClient:
     # --- transport helpers ---------------------------------------------
 
     async def _request_json(self, method: str, path: str, **kwargs: Any) -> Any:
+        headers = {**forwarded_headers(), **(kwargs.pop("headers", None) or {})}
         try:
-            response = await self._client.request(method, path, **kwargs)
+            response = await self._client.request(method, path, headers=headers, **kwargs)
         except httpx.HTTPError as exc:
             raise ContractError(
                 f"Cannot reach the Loovie BYO server at {self.base_url}: {exc}"

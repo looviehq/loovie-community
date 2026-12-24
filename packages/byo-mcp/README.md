@@ -75,7 +75,7 @@ Generation tools block until the job finishes and stream MCP progress notificati
 pip install loovie-byo-mcp
 ```
 
-The route shares the BYO server's bearer token (`LOOVIE_API_TOKEN`) and lifecycle.
+The route shares the BYO server's bearer token (`LOOVIE_API_TOKEN`) and lifecycle. Result links use the address the client connected to, unless the server sets `LOOVIE_PUBLIC_URL`.
 
 ## Development
 

@@ -14,6 +14,8 @@
 #   PORT           port (default: 8188)
 #   LOG            log file (default: /tmp/loovie-comfy-$PORT.log)
 #   START_TIMEOUT  seconds to wait for /loovie/health (default: 90)
+#   LOOVIE_PUBLIC_URL  base URL used in result links (default: the address each
+#                  caller connected to)
 #
 # comfyui-loovie is loaded from custom_nodes/loovie. When that is a symlink
 # into this repo (the install.sh default), a restart picks up new code.

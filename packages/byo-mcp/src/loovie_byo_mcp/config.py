@@ -24,6 +24,10 @@ class Settings:
     transport: Literal["stdio", "http"] = "stdio"
     host: str = "127.0.0.1"
     port: int = 8189
+    # Only true when the client reaches this adapter and the BYO server at the
+    # same address (the embedded /mcp route); a standalone adapter's own address
+    # does not serve results.
+    forward_client_origin: bool = False
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:

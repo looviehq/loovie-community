@@ -133,10 +133,13 @@ class WorkflowManager:
     def output_base_url(self) -> str:
         """Default public-facing base URL returned in result URLs.
 
+        Falls back to the address ComfyUI actually listens on, so a server on a
+        port other than 8188 still returns links that open.
+
         Overridden at request time by the inbound `Host` header or
         deployment env vars (see `server.routes`).
         """
-        return str(self._config.get("output_base_url", "http://127.0.0.1:8188"))
+        return str(self._config.get("output_base_url") or self.comfy_api_url).rstrip("/")
 
     # --- timing ---------------------------------------------------------
 

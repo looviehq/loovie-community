@@ -125,6 +125,13 @@ def test_output_base_url_is_a_string() -> None:
     assert isinstance(WorkflowManager.get_instance().output_base_url, str)
 
 
+def test_output_base_url_follows_the_listen_port(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("LOOVIE_COMFY_INTERNAL_URL", raising=False)
+    monkeypatch.setenv("COMFYUI_PORT", "8199")
+    WorkflowManager.reset()
+    assert WorkflowManager.get_instance().output_base_url == "http://127.0.0.1:8199"
+
+
 # ---------------------------------------------------------------------
 # Singleton.
 # ---------------------------------------------------------------------

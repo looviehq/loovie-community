@@ -14,8 +14,10 @@ HOST          ?= 0.0.0.0
 PORT          ?= 8188
 LOG           ?= /tmp/loovie-comfy-$(PORT).log
 START_TIMEOUT ?= 90
+# Address other devices use to reach this server; empty derives it per request.
+LOOVIE_PUBLIC_URL ?=
 
-export COMFY_DIR COMFY_PYTHON HOST PORT LOG START_TIMEOUT
+export COMFY_DIR COMFY_PYTHON HOST PORT LOG START_TIMEOUT LOOVIE_PUBLIC_URL
 
 .PHONY: start stop restart status logs
 
