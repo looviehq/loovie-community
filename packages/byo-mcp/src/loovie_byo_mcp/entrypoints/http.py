@@ -23,6 +23,7 @@ from ._args import parse_settings
 
 logger = logging.getLogger(__name__)
 
+
 def _client_host(scope: dict[str, Any]) -> str:
     client = scope.get("client")
     return str(client[0]) if client else ""
