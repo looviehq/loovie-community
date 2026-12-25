@@ -55,7 +55,14 @@ _MUSIC_MAX_DURATION_SECONDS = 240
 _MUSIC_PROMPT_CHAR_LIMIT = 2000
 
 # Workflow names that count as music capable.
-_MUSIC_WORKFLOW_NAMES = frozenset({"yue2-t2m-fast", "ace-music-flash-t2m", "ace-music-flash-cover"})
+_MUSIC_WORKFLOW_NAMES = frozenset(
+    {
+        "yue2-t2m-fast",
+        "ace-music-flash-t2m",
+        "ace-music-flash-cover",
+        "ace-music-flash-cover-audio",
+    }
+)
 
 
 def _music_section(workflow_names: list[str]) -> dict[str, Any] | None:
@@ -70,8 +77,13 @@ def _music_section(workflow_names: list[str]) -> dict[str, Any] | None:
         "supportsInstrumental": True,
         "promptCharLimit": _MUSIC_PROMPT_CHAR_LIMIT,
     }
-    if "ace-music-flash-cover" in workflow_names:
+    if (
+        "ace-music-flash-cover" in workflow_names
+        or "ace-music-flash-cover-audio" in workflow_names
+    ):
         section["supportsScore"] = True
+    if "ace-music-flash-cover-audio" in workflow_names:
+        section["supportsCover"] = True
     return section
 
 

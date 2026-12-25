@@ -118,6 +118,7 @@ def all_capabilities() -> dict[str, Any]:
                     "supportsVocals": True,
                     "supportsInstrumental": False,
                     "supportsScore": True,
+                    "supportsCover": True,
                     "promptCharLimit": 2000,
                 },
             ],

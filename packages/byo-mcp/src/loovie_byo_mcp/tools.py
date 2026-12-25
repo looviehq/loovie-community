@@ -522,6 +522,7 @@ class Toolset:
         max_duration = max((m.max_duration_seconds or 0 for m in models), default=0)
         max_prompt = max((m.prompt_char_limit or 2000 for m in models), default=2000)
         supports_score = any(m.supports_score for m in models)
+        supports_cover = any(m.supports_cover for m in models)
         supports_vocals = any(m.supports_vocals for m in models)
         supports_instrumental = any(m.supports_instrumental for m in models)
         props: dict[str, Any] = {
@@ -556,6 +557,14 @@ class Toolset:
             props["score"] = {
                 "type": "string",
                 "description": "Optional ABC score. The backend follows it instead of composing.",
+            }
+        if supports_cover:
+            props["audio_url"] = {
+                "type": "string",
+                "description": (
+                    "Public http(s) URL of a source song to cover. The backend transcribes it "
+                    "to a score and renders a cover with the model's cover variant."
+                ),
             }
         if max_duration:
             props["duration"] = {

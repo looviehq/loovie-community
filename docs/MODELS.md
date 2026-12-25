@@ -32,6 +32,7 @@ follow carry the detail and the links.
 | VoxCPM2 | speech | Apache-2.0 | no | Optional dependency, not installed by default; weights download on first use. |
 | YuE2 3B | music | CC BY-NC 4.0 + individual-creator permission | no | **Non-commercial**: fine for a person on their own machine, not for a company-operated service. |
 | ACE Music v1 Flash | music | ACE Music v1 Flash Community License | no | Commercial use allowed, but a music-generation service needs a separate written licence; attribution to acemusic.ai is required. |
+| SheetSage2 + MERT-v2-FullSong | music (audio-to-ABC stage) | CC BY-NC 4.0 | no | **Non-commercial only.** Used by the `audio_url` song-cover workflow; no individual-creator waiver like YuE2. |
 
 The downloader (`docker/download_models.sh`) reads [`docker/models.manifest`](../docker/models.manifest) and pulls the files from the HuggingFace repos below. Some of these are **gated**, meaning HuggingFace requires you to accept the licence on the web UI while logged in before the download will succeed. See [`25-huggingface-and-gated-models.md`](25-huggingface-and-gated-models.md).
 
@@ -517,9 +518,15 @@ The downloader skips files that are already present, so it is safe to re-run aft
 - **Score-driven cover:** the `cover` variant skips the ABC writer and feeds a
   caller-supplied ABC score straight into `TextEncodeAceMusicFlash`, so the
   model follows that melody and chords (the `score` field on
-  `/music/create`, advertised as `supportsScore`). The score can come from a
-  transcription tool such as SheetSage2; this server does not transcribe audio
-  itself, and the graph has no reference-audio or timbre input.
+  `/music/create`, advertised as `supportsScore`).
+- **Song cover (`audio_url`):** when the SheetSage2 audio-cover workflow is
+  registered, the model also advertises `supportsCover`. A request carrying an
+  `audio_url` (a public http(s) link to the source song) runs the
+  `ace-music-flash-cover-audio` graph: `LoovieCoverAudio` downloads the song,
+  SheetSage2 transcribes it into a full ABC score, and ACE Music follows that
+  score while the style prompt and lyrics describe the new arrangement. The
+  source recording is only transcribed to notation; no vocal timbre or
+  reference-audio embedding is reused.
 - **Not available here:** reference-audio / timbre cover, retake, section
   repaint, stem separation and voice clone. The upstream `acemusic` program can
   cover from a song and retake, but it is a separate runtime; these ComfyUI
@@ -529,6 +536,32 @@ The downloader skips files that are already present, so it is safe to re-run aft
 - **ComfyUI requirement:** the `AceMusicFlash*` nodes landed after
   `v0.48.2`; the Docker image and quickstart pin the support commit until a
   tagged release includes them.
+
+### SheetSage2 (audio → ABC, cover stage)
+
+- **Purpose:** transcribe a source recording into an ABC lead sheet that ACE
+  Music v1 Flash can follow for a cover. It is an audio encoder node
+  (`SheetSage2AudioToABC`), not a standalone model selector in the app.
+- **HuggingFace repos:** [`m-a-p/MERT-v2-FullSong`](https://huggingface.co/m-a-p/MERT-v2-FullSong)
+  (encoder) + [`m-a-p/SheetSage2`](https://huggingface.co/m-a-p/SheetSage2)
+  (LoRA adapter + decoder).
+- **Licence:** **CC BY-NC 4.0** for both weight sets. Non-commercial only; no
+  individual-creator waiver. See SheetSage2's `LICENSE` and
+  `THIRD_PARTY_NOTICES.md`.
+- **Files:** `sheetsage2_bf16.safetensors` under `audio_encoders/` (~1.4 GB).
+  ComfyUI loads it through `AudioEncoderLoader`; the merged file is built from
+  the two public repos by `comfyui-loovie/scripts/build_sheetsage2.py` because
+  upstream does not publish a single-file checkpoint.
+- **Build it:** run with ComfyUI's Python environment (needs `torch` and
+  `safetensors`):
+
+  ```sh
+  python comfyui-loovie/scripts/build_sheetsage2.py --models-root /path/to/ComfyUI/models
+  ```
+
+- **Graph wiring:** `LoovieCoverAudio` (downloads `audio_url`) →
+  `SheetSage2AudioToABC` (`mode: "full"`) → `TextEncodeAceMusicFlash.abc` in
+  `workflows/ace_music_flash_cover_audio.json`.
 
 ## Speech generation
 

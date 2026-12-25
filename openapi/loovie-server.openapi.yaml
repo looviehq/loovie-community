@@ -646,6 +646,13 @@ components:
         supportsScore:
           type: boolean
           default: false
+        supportsCover:
+          type: boolean
+          default: false
+          description: >-
+            Whether the server can cover a source song: transcribe an
+            `audio_url` to an ABC score (for example with SheetSage2) and follow
+            it with the model's cover variant.
         promptCharLimit:
           type: integer
           minimum: 1
@@ -969,6 +976,14 @@ components:
           description: >-
             Whether the server accepts a caller-supplied ABC score and follows
             it (score-driven generation / cover) instead of writing its own.
+        supportsCover:
+          type: boolean
+          default: false
+          description: >-
+            Whether the server can cover a source song supplied as `audio_url`:
+            it transcribes the audio to a score and renders a cover with the
+            selected model's cover variant. Only available on BYO servers that
+            advertise this capability.
         promptCharLimit:
           type: integer
           minimum: 1
@@ -1516,7 +1531,17 @@ components:
             `supportsScore`, the backend follows this score instead of writing
             its own, which turns the request into a cover of the score's
             melody and chords. The `cover` variant of ACE Music v1 Flash
-            requires it.
+            requires `score` or `audio_url`.
+        audio_url:
+          type: string
+          format: uri
+          maxLength: 4096
+          description: >-
+            Public http(s) URL of a source song to cover. Only accepted when
+            the selected model advertises `supportsCover`: the server
+            transcribes the audio to an ABC score and feeds it to the model's
+            cover workflow. When `variant` is omitted the server selects the
+            `cover` variant; `audio_url` and `score` are mutually optional.
         instrumental:
           type: boolean
           description: >-

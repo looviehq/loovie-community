@@ -401,6 +401,21 @@ def test_music_score_requires_support(caps: Capabilities) -> None:
     )
 
 
+def test_music_cover_audio_requires_cover_support(caps: Capabilities) -> None:
+    expect(
+        "MODE_UNSUPPORTED",
+        validate_music,
+        MusicCreateRequest(prompt="folk", model="yue2", audio_url="https://example.com/a.mp3"),
+        caps,
+    )
+    validate_music(
+        MusicCreateRequest(
+            prompt="folk", model="ace-music-flash", audio_url="https://example.com/a.mp3"
+        ),
+        caps,
+    )
+
+
 def test_music_vocals_gate(caps: Capabilities) -> None:
     raw = all_capabilities()
     raw["models"]["music"][0]["supportsVocals"] = False

@@ -42,6 +42,7 @@ ALL_WORKFLOWS = [
     "yue2-t2m-fast",
     "ace-music-flash-t2m",
     "ace-music-flash-cover",
+    "ace-music-flash-cover-audio",
 ]
 
 H3_WORKFLOWS = [
@@ -215,9 +216,10 @@ def test_only_ace_music_flash_yields_music_model_and_legacy_section() -> None:
     assert model["supportsVocals"] is True
     assert model["supportsInstrumental"] is True
     assert model["maxDurationSeconds"] == 600
-    # The cover workflow is not registered in this set, so the score
-    # capability and the cover variant are narrowed out.
+    # The cover workflow is not registered in this set, so the score/cover
+    # capabilities and the cover variant are narrowed out.
     assert model["supportsScore"] is False
+    assert model["supportsCover"] is False
     assert [v["id"] for v in model["variants"]] == ["flash"]
     music = manifest["music"]
     assert music["capabilities"] == ["t2m"]
@@ -230,7 +232,20 @@ def test_ace_music_flash_advertises_score_when_the_cover_graph_is_registered() -
     )
     model = manifest["models"]["music"][0]
     assert model["supportsScore"] is True
+    assert model["supportsCover"] is False
     assert [v["id"] for v in model["variants"]] == ["flash", "cover"]
+
+
+def test_ace_music_flash_advertises_cover_when_the_audio_cover_graph_is_registered() -> None:
+    manifest = build_capabilities_manifest(
+        ["ace-music-flash-t2m", "ace-music-flash-cover", "ace-music-flash-cover-audio"],
+        version="test",
+    )
+    model = manifest["models"]["music"][0]
+    assert model["supportsScore"] is True
+    assert model["supportsCover"] is True
+    assert [v["id"] for v in model["variants"]] == ["flash", "cover"]
+    assert manifest["music"]["supportsCover"] is True
 
 
 def test_pika_h3_flex_workflows_advertise_all_shipped_modes() -> None:
@@ -474,6 +489,7 @@ def test_empty_manifest_conforms_to_openapi_schema(
         ["yue2-t2m-fast"],
         ["ace-music-flash-t2m"],
         ["ace-music-flash-cover"],
+        ["ace-music-flash-cover-audio"],
         ["yue2-t2m-fast", "ace-music-flash-t2m"],
         ["stable-audio-3-t2s-small"],
         ["ideogram-4-6-dev-t2i", "yue2-t2m-fast"],
@@ -490,6 +506,7 @@ def test_empty_manifest_conforms_to_openapi_schema(
         "music",
         "ace-music",
         "ace-music-cover",
+        "ace-music-cover-audio",
         "music-both",
         "sfx",
         "image+music",

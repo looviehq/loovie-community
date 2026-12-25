@@ -188,6 +188,14 @@ class ModelSpec:
     # Whether the music graph can follow a caller-supplied ABC score instead
     # of writing its own (a cover of that score's melody and chords).
     supports_score: bool = False
+    # Whether the music graph can cover a source song: transcribe the supplied
+    # audio to ABC (SheetSage2) and follow that score. Advertised as
+    # `supportsCover` and only true when `cover_audio_workflow` is registered.
+    supports_cover: bool = False
+    # Workflow that covers a source song. Picked when the request carries
+    # `audio_url`; the ordinary `cover` workflow still handles score-only
+    # covers, so a server without SheetSage2 keeps that variant.
+    cover_audio_workflow: str = ""
     # Speech-only capabilities. `voice_design` builds a voice from a written
     # description; `voice_clone` copies timbre from a reference clip (bounded by
     # `max_reference_audio_seconds`). Each is advertised only when the matching
@@ -829,7 +837,7 @@ CATALOG: tuple[ModelSpec, ...] = (
             VariantSpec(
                 "cover",
                 "Cover",
-                "Follow a supplied ABC score instead of writing one.",
+                "Cover a source song, or follow a supplied ABC score.",
                 accepts_score=True,
             ),
         ),
@@ -844,6 +852,8 @@ CATALOG: tuple[ModelSpec, ...] = (
         supports_vocals=True,
         supports_instrumental=True,
         supports_score=True,
+        supports_cover=True,
+        cover_audio_workflow="ace-music-flash-cover-audio",
         prompt_char_limit=2000,
         # ~6.9 GB INT8 checkpoint; upstream runs from 8 GB of GPU memory.
         vram_gb=8,
@@ -940,6 +950,12 @@ def _filter_to_available(spec: ModelSpec, registered: set[str]) -> ModelSpec | N
         variants=variants,
         workflows=workflows,
         supports_score=spec.supports_score and any(variant.accepts_score for variant in variants),
+        supports_cover=(
+            spec.supports_cover
+            and bool(spec.cover_audio_workflow)
+            and spec.cover_audio_workflow in registered
+            and any(variant.id == "cover" for variant in variants)
+        ),
     )
 
 
@@ -1088,6 +1104,7 @@ def model_descriptor(spec: ModelSpec, *, default: bool) -> dict[str, Any]:
         descriptor["supportsVocals"] = spec.supports_vocals
         descriptor["supportsInstrumental"] = spec.supports_instrumental
         descriptor["supportsScore"] = spec.supports_score
+        descriptor["supportsCover"] = spec.supports_cover
         descriptor["promptCharLimit"] = spec.prompt_char_limit
         descriptor["variants"] = [
             {
@@ -1249,6 +1266,8 @@ def _v1_music_section(spec: ModelSpec) -> dict[str, Any]:
         "maxDurationSeconds": spec.max_duration_seconds,
         "supportsVocals": spec.supports_vocals,
         "supportsInstrumental": spec.supports_instrumental,
+        "supportsScore": spec.supports_score,
+        "supportsCover": spec.supports_cover,
         "promptCharLimit": spec.prompt_char_limit,
     }
 
@@ -1286,12 +1305,17 @@ def resolve_workflow(
     mode: str,
     variant_id: str | None,
     default_model_id: str | None,
+    audio_cover: bool = False,
 ) -> tuple[ModelSpec | None, VariantSpec | None, str | None]:
     """Resolve a request to (model, variant, workflow name).
 
     Returns ``(None, None, None)`` when no model was named; callers then fall
     back to the legacy default. Raises ``LookupError`` with a stable code when a
     model/variant is named but unusable.
+
+    ``audio_cover`` is set when the request carries `audio_url`: the model's
+    cover variant then resolves to its SheetSage2 audio-to-ABC graph instead of
+    the score-only cover graph. Omitted/empty `variant` selects `cover`.
     """
 
     models = list(specs)
@@ -1304,6 +1328,13 @@ def resolve_workflow(
             return None, None, None
     if mode not in spec.capabilities:
         raise LookupError("MODE_UNSUPPORTED")
+    if audio_cover:
+        if not spec.supports_cover or not spec.cover_audio_workflow:
+            raise LookupError("COVER_UNSUPPORTED")
+        cover_variant = find_variant(spec, variant_id or "cover")
+        if cover_variant is None or cover_variant.id != "cover":
+            raise LookupError("COVER_UNSUPPORTED")
+        return spec, cover_variant, spec.cover_audio_workflow
     variant = find_variant(spec, variant_id)
     if variant is None:
         raise LookupError("VARIANT_UNSUPPORTED")

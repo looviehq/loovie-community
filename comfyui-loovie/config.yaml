@@ -369,6 +369,11 @@ workflows:
     description: "ACE Music v1 Flash score-driven cover: follows a caller-supplied ABC score instead of writing one."
     max_wait_seconds: 1800
 
+  ace-music-flash-cover-audio:
+    file: "workflows/ace_music_flash_cover_audio.json"
+    description: "ACE Music v1 Flash song cover: transcribes the source audio with SheetSage2, then follows that ABC score."
+    max_wait_seconds: 1800
+
   stable-audio-3-t2s-small:
     file: "workflows/stable_audio_3_sfx_small.json"
     description: "Stable Audio 3 Small SFX, 8-step LCM text-to-sound-effect."
