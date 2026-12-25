@@ -25,6 +25,7 @@ import threading
 import time
 import uuid
 from typing import Any
+from urllib.parse import urlparse
 
 from aiohttp import web
 from aiohttp.multipart import BodyPartReader
@@ -584,8 +585,9 @@ _MODEL_ERROR_MESSAGES: dict[str, str] = {
     "SCORE_UNSUPPORTED": "That music model cannot follow a supplied ABC score.",
     "SCORE_TOO_LONG": "The ABC score is too long.",
     "COVER_UNSUPPORTED": "That music model cannot cover a source audio clip.",
-    "COVER_AUDIO_REQUIRED": "Covering a song requires an http(s) audio_url.",
+    "COVER_AUDIO_REQUIRED": "Covering a song requires a valid http(s) audio_url.",
     "COVER_AUDIO_TOO_LONG": "The audio_url is too long.",
+    "COVER_SOURCE_CONFLICT": "Send either audio_url or score for a cover, not both.",
 }
 
 
@@ -919,12 +921,26 @@ async def _setup_and_submit(
                 },
                 status=400,
             )
-        if audio_url and not audio_url.lower().startswith(("https://", "http://")):
+        parsed_audio = urlparse(audio_url) if audio_url else None
+        if audio_url and (
+            parsed_audio is None
+            or parsed_audio.scheme not in ("http", "https")
+            or not parsed_audio.netloc
+        ):
             return None, web.json_response(
                 {
                     "code": 400,
                     "msg": _MODEL_ERROR_MESSAGES["COVER_AUDIO_REQUIRED"],
                     "fail_code": "COVER_AUDIO_REQUIRED",
+                },
+                status=400,
+            )
+        if audio_url and score.strip():
+            return None, web.json_response(
+                {
+                    "code": 400,
+                    "msg": _MODEL_ERROR_MESSAGES["COVER_SOURCE_CONFLICT"],
+                    "fail_code": "COVER_SOURCE_CONFLICT",
                 },
                 status=400,
             )

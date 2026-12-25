@@ -926,6 +926,13 @@ def _available_variants(
         workflow = spec.workflows.get((mode, variant.id))
         if workflow and workflow in registered:
             out.append(variant)
+            continue
+        # The audio-cover graph is a second route for the `cover` variant. Keep
+        # the variant when that graph is registered even if the score-only
+        # cover graph is not, so a server can ship song covers without the
+        # optional ABC-score path.
+        if variant.id == "cover" and spec.cover_audio_workflow in registered:
+            out.append(variant)
     return tuple(out)
 
 
@@ -938,18 +945,24 @@ def _filter_to_available(spec: ModelSpec, registered: set[str]) -> ModelSpec | N
         for variant in spec.variants
         if any(variant in _available_variants(spec, mode, registered) for mode in modes)
     )
-    # Keep only workflows whose mode/variant survived.
+    # Keep only workflows whose mode/variant survived AND whose graph is
+    # actually registered. The cover variant can survive on the audio-cover
+    # graph alone, in which case the score-only graph must not be advertised.
     workflows = {
         key: name
         for key, name in spec.workflows.items()
-        if key[0] in modes and any(v.id == key[1] for v in variants)
+        if key[0] in modes and any(v.id == key[1] for v in variants) and name in registered
     }
+    supports_score = spec.supports_score and any(
+        variant.accepts_score and any((mode, variant.id) in workflows for mode in modes)
+        for variant in variants
+    )
     return replace(
         spec,
         capabilities=modes,
         variants=variants,
         workflows=workflows,
-        supports_score=spec.supports_score and any(variant.accepts_score for variant in variants),
+        supports_score=supports_score,
         supports_cover=(
             spec.supports_cover
             and bool(spec.cover_audio_workflow)

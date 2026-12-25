@@ -117,6 +117,11 @@ music	Comfy-Org/YuE2	checkpoints/yue2_3b_int8_convrot.safetensors	yue2_3b_int8_c
 
 # --- Music: ACE Music v1 Flash (~6.9 GB) -------------------------------------
 music	Comfy-Org/ACE-Music-V1-Flash	checkpoints/ace_music_v1_flash_int8_convrot.safetensors	ace_music_v1_flash_int8_convrot.safetensors	checkpoints	ace-music-flash
+# SheetSage2 audio→ABC encoder for the ACE song-cover workflow (CC BY-NC 4.0).
+# Comfy-Org's YuE2 repack publishes the merged single-file checkpoint ComfyUI's
+# AudioEncoderLoader expects; the build script under comfyui-loovie/scripts can
+# also build the same file from the two upstream m-a-p repos.
+music	Comfy-Org/YuE2	audio_encoders/sheetsage2_bf16.safetensors	sheetsage2_bf16.safetensors	audio_encoders	ace-music-flash
 
 # --- SFX: Stable Audio 3 Small SFX (~3.4 GB) --------------------------------
 music	Comfy-Org/stable-audio-3	checkpoints/stable_audio_3_small_sfx.safetensors	stable_audio_3_small_sfx.safetensors	checkpoints	stable-audio-3

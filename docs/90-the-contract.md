@@ -434,7 +434,8 @@ supplied `score` is rejected unless the selected model advertises
 `supportsScore`; a supplied `audio_url` is rejected unless it advertises
 `supportsCover`. On a cover model, `audio_url` selects the audio-cover graph
 (and defaults `variant` to `cover`) while `score` keeps the score-only cover
-graph.
+graph. `score` and `audio_url` cannot be combined in one cover request: send
+one or the other.
 
 ### `POST /sfx/create` (Bearer, conditional on `sfx`)
 

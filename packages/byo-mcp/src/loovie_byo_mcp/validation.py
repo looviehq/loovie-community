@@ -348,8 +348,18 @@ def validate_music(request: MusicCreateRequest, caps: Capabilities) -> MusicMode
         )
     if request.score and not model.supports_score:
         _fail("MODE_UNSUPPORTED", "This model does not accept an ABC score.")
-    if request.audio_url and not model.supports_cover:
-        _fail("MODE_UNSUPPORTED", "This model does not cover source audio.")
+    if request.audio_url:
+        if not model.supports_cover:
+            _fail("MODE_UNSUPPORTED", "This model does not cover source audio.")
+        if len(request.audio_url) > 4096:
+            _fail("INVALID_ARGUMENTS", "audio_url is longer than 4096 characters.")
+        parts = urlsplit(request.audio_url)
+        if parts.scheme not in {"http", "https"} or not parts.netloc:
+            _fail("INVALID_ARGUMENTS", "audio_url must be an http(s) URL.")
+        if request.variant is not None and request.variant != "cover":
+            _fail("MODE_UNSUPPORTED", "audio_url requires the cover variant.")
+        if request.score:
+            _fail("INVALID_ARGUMENTS", "Send either audio_url or score, not both.")
     if request.lyrics and not model.supports_vocals:
         _fail("MODE_UNSUPPORTED", "This model does not support vocals/lyrics.")
     if request.instrumental and not model.supports_instrumental:

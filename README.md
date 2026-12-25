@@ -183,6 +183,12 @@ swap. Keep one video model resident at a time below ~48 GB.
 > any product or service using the model must show the "ACE Music" link to
 > [acemusic.ai](https://acemusic.ai). Read
 > [`docs/MODELS.md`](docs/MODELS.md) before operating it for others.
+>
+> **SheetSage2 / MERT-v2-FullSong licensing.** The optional `audio_url` song-cover
+> stage uses SheetSage2 on MERT-v2-FullSong; both weight sets are **CC BY-NC 4.0**
+> (non-commercial only, no individual-creator waiver). Download or build that
+> encoder only if you can honour those terms; without it the server does not
+> advertise `supportsCover` and the Loovie app hides the cover option.
 
 **You can also bring your own inference backend.** ComfyUI is the reference we publish (`comfyui-loovie/`), but anything that speaks the contract is valid: Wan2GP, a hand-rolled FastAPI / Express / Go server, a different node-graph engine, etc. We ship a minimal FastAPI example at [`examples/minimal-server/`](examples/minimal-server/) precisely so you can see how short the non-Comfy path can be. **The contract is the line, not the implementation.**
 

@@ -113,7 +113,10 @@ def all_capabilities() -> dict[str, Any]:
                     "id": "ace-music-flash",
                     "label": "ACE Music v1 Flash",
                     "capabilities": ["t2m"],
-                    "variants": [{"id": "cover", "label": "Cover", "default": True}],
+                    "variants": [
+                        {"id": "flash", "label": "Flash", "default": True},
+                        {"id": "cover", "label": "Cover"},
+                    ],
                     "maxDurationSeconds": 180,
                     "supportsVocals": True,
                     "supportsInstrumental": False,

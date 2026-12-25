@@ -1531,7 +1531,7 @@ components:
             `supportsScore`, the backend follows this score instead of writing
             its own, which turns the request into a cover of the score's
             melody and chords. The `cover` variant of ACE Music v1 Flash
-            requires `score` or `audio_url`.
+            requires `score` or `audio_url` (not both).
         audio_url:
           type: string
           format: uri
@@ -1541,7 +1541,7 @@ components:
             the selected model advertises `supportsCover`: the server
             transcribes the audio to an ABC score and feeds it to the model's
             cover workflow. When `variant` is omitted the server selects the
-            `cover` variant; `audio_url` and `score` are mutually optional.
+            `cover` variant. Cannot be combined with `score`.
         instrumental:
           type: boolean
           description: >-
