@@ -236,6 +236,16 @@ def test_ace_music_flash_advertises_score_when_the_cover_graph_is_registered() -
     assert [v["id"] for v in model["variants"]] == ["flash", "cover"]
 
 
+def test_ace_music_flash_cover_audio_alone_keeps_the_model_and_hides_score_cover() -> None:
+    manifest = build_capabilities_manifest(
+        ["ace-music-flash-t2m", "ace-music-flash-cover-audio"], version="test"
+    )
+    model = manifest["models"]["music"][0]
+    assert model["supportsCover"] is True
+    assert model["supportsScore"] is False
+    assert [v["id"] for v in model["variants"]] == ["flash", "cover"]
+
+
 def test_ace_music_flash_advertises_cover_when_the_audio_cover_graph_is_registered() -> None:
     manifest = build_capabilities_manifest(
         ["ace-music-flash-t2m", "ace-music-flash-cover", "ace-music-flash-cover-audio"],

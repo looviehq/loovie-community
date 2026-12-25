@@ -3,10 +3,13 @@
 
 ComfyUI's `AudioEncoderLoader` expects one checkpoint containing the MERT2
 encoder (with SheetSage2's LoRA adapter merged in) and the SheetSage2 decoder,
-under the keys `comfy/audio_encoders/sheetsage2.py` reads. Upstream publishes
-them as two separate HuggingFace repositories, so this script downloads both,
-merges the adapter at `lora_alpha / lora_rank`, ties the output projection to
-the token embedding, and writes `sheetsage2_bf16.safetensors` into
+under the keys `comfy/audio_encoders/sheetsage2.py` reads. The downloader gets
+this merged file from Comfy-Org's YuE2 repack
+(`Comfy-Org/YuE2/audio_encoders/sheetsage2_bf16.safetensors`), so most installs
+do not need this script. Use it to build the same checkpoint from the two
+upstream `m-a-p` HuggingFace repositories instead: it downloads both, merges
+the adapter at `lora_alpha / lora_rank` (128 / 64), ties the output projection
+to the token embedding, and writes `sheetsage2_bf16.safetensors` into
 `ComfyUI/models/audio_encoders/`.
 
 Licences: `m-a-p/MERT-v2-FullSong` and `m-a-p/SheetSage2` are both
@@ -24,7 +27,6 @@ from __future__ import annotations
 import argparse
 import shutil
 import sys
-import tempfile
 from pathlib import Path
 
 BASE_REPO = "m-a-p/MERT-v2-FullSong"
@@ -93,13 +95,13 @@ def _merge(base_path: Path, adapter_path: Path, output: Path, dtype: str) -> Non
     base = load_file(str(base_path))
     adapter = load_file(str(adapter_path))
 
-    merged: dict[str, "torch.Tensor"] = {}
+    merged: dict[str, torch.Tensor] = {}
     # MERT2 encoder weights: upstream saves them without the `encoder.` prefix
     # ComfyUI's SheetSage2 module expects.
     for key, tensor in base.items():
         merged[f"encoder.{key}"] = tensor
 
-    lora_pairs: dict[str, dict[str, "torch.Tensor"]] = {}
+    lora_pairs: dict[str, dict[str, torch.Tensor]] = {}
     for key, tensor in adapter.items():
         if key.startswith("adapter."):
             rest = key[len("adapter.") :]
@@ -130,7 +132,8 @@ def _merge(base_path: Path, adapter_path: Path, output: Path, dtype: str) -> Non
 
     output.parent.mkdir(parents=True, exist_ok=True)
     save_file(final, str(output))
-    print(f"[sheetsage2] wrote {output} ({len(final)} tensors, {output.stat().st_size / 1e9:.2f} GB)")
+    size_gb = output.stat().st_size / 1e9
+    print(f"[sheetsage2] wrote {output} ({len(final)} tensors, {size_gb:.2f} GB)")
 
 
 def main() -> int:

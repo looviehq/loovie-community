@@ -77,10 +77,7 @@ def _music_section(workflow_names: list[str]) -> dict[str, Any] | None:
         "supportsInstrumental": True,
         "promptCharLimit": _MUSIC_PROMPT_CHAR_LIMIT,
     }
-    if (
-        "ace-music-flash-cover" in workflow_names
-        or "ace-music-flash-cover-audio" in workflow_names
-    ):
+    if "ace-music-flash-cover" in workflow_names:
         section["supportsScore"] = True
     if "ace-music-flash-cover-audio" in workflow_names:
         section["supportsCover"] = True

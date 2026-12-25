@@ -88,6 +88,10 @@ _FAIL_CODE_HINTS: Mapping[str, str] = {
     "CONTEXT_UNSUPPORTED": "context_seconds is not valid here or exceeds the model's limit.",
     "CAMERA_MOTION_UNSUPPORTED": "The selected model does not advertise that camera motion.",
     "KEEP_ORIGINAL_AUDIO_UNSUPPORTED": "keep_original_audio is not supported for this model/mode.",
+    "COVER_UNSUPPORTED": "The selected model does not advertise song-cover support.",
+    "COVER_AUDIO_REQUIRED": "audio_url must be a valid public http(s) URL.",
+    "COVER_AUDIO_TOO_LONG": "audio_url is longer than the server accepts.",
+    "COVER_SOURCE_CONFLICT": "Send either audio_url or score for a cover, not both.",
 }
 
 

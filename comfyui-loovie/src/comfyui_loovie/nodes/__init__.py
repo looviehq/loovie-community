@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from .loovie_audio_gate import LoovieAudioGate
 from .loovie_audio_input import LoovieAudioInput
-from .loovie_cover_audio import LoovieCoverAudio
 from .loovie_avatar_audio import LoovieAvatarAudio
+from .loovie_cover_audio import LoovieCoverAudio
 from .loovie_h3_reference import LoovieH3ReferenceToVideo
 from .loovie_h3_reference_codecopsd import LoovieH3ReferenceToVideoCodecOPSD
 from .loovie_image_input import LoovieImageInput

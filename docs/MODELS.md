@@ -549,11 +549,13 @@ The downloader skips files that are already present, so it is safe to re-run aft
   individual-creator waiver. See SheetSage2's `LICENSE` and
   `THIRD_PARTY_NOTICES.md`.
 - **Files:** `sheetsage2_bf16.safetensors` under `audio_encoders/` (~1.4 GB).
-  ComfyUI loads it through `AudioEncoderLoader`; the merged file is built from
-  the two public repos by `comfyui-loovie/scripts/build_sheetsage2.py` because
-  upstream does not publish a single-file checkpoint.
-- **Build it:** run with ComfyUI's Python environment (needs `torch` and
-  `safetensors`):
+  ComfyUI loads it through `AudioEncoderLoader`. The manifest downloads the
+  merged single-file checkpoint from Comfy-Org's YuE2 repack
+  (`Comfy-Org/YuE2/audio_encoders/sheetsage2_bf16.safetensors`), because
+  upstream `m-a-p` publishes the encoder and LoRA/decoder as two separate
+  repos. To build the same file yourself from the `m-a-p` sources instead, run
+  `comfyui-loovie/scripts/build_sheetsage2.py` with ComfyUI's Python
+  environment (needs `torch` and `safetensors`):
 
   ```sh
   python comfyui-loovie/scripts/build_sheetsage2.py --models-root /path/to/ComfyUI/models
@@ -597,11 +599,11 @@ These are **downloaded sizes**. Add roughly 5 to 10 GB of headroom for ComfyUI's
 | `videos` (LTX-2.3 main + LoRA + Gemma encoder + upscaler + ESRGAN) | ~70 GB | 80 GB |
 | `videos` + Pika H3 Flex + HD | ~166 GB | 180 GB |
 | `videos` + Pika H3 Flex + HD + HyperFlow H3 Flash | ~191 GB | 210 GB |
-| `music` (YuE2 3B int8 + ACE Music v1 Flash) | ~11 GB | 16 GB |
+| `music` (YuE2 3B int8 + ACE Music v1 Flash + SheetSage2 encoder) | ~13 GB | 18 GB |
 | `sfx` (Stable Audio 3 Small SFX + T5Gemma) | ~3.4 GB | 8 GB |
 | `all` (current video manifest + image + audio) | ~269 GB | 292 GB |
 
-Per-file approximate sizes used above: Ideogram 4.6 INT8 bundle ~19 GB (backbone + Qwen3-VL encoder + VAE), LTX-2.3 22B main fp8 ~22 GB, LTX-2.3 22B distilled LoRA ~35 GB, Gemma-3 12B fp8 ~12 GB, LTX-2.3 spatial upscaler ~1 GB, RealESRGAN ~64 MB, Pika H3 base + adapters ~46 GB, HyperFlow H3 Flash Q4_K_M transformers ~18 GB plus the shared 15.7 GB text encoder and ~10 GB of VAEs, MiniMax H3 Image INT8 DiT + image VAE ~22 GB (the Qwen3-VL encoder is the shared 15.7 GB H3 one), YuE2 3B int8 ~3.7 GB, ACE Music v1 Flash INT8 ~6.9 GB. These are rough figures from Comfy-Org's published builds; the exact bytes on disk depend on which point release of each repo you fetch. The truthful source of truth is what HuggingFace serves to your token; treat the numbers above as planning aids, not contracts.
+Per-file approximate sizes used above: Ideogram 4.6 INT8 bundle ~19 GB (backbone + Qwen3-VL encoder + VAE), LTX-2.3 22B main fp8 ~22 GB, LTX-2.3 22B distilled LoRA ~35 GB, Gemma-3 12B fp8 ~12 GB, LTX-2.3 spatial upscaler ~1 GB, RealESRGAN ~64 MB, Pika H3 base + adapters ~46 GB, HyperFlow H3 Flash Q4_K_M transformers ~18 GB plus the shared 15.7 GB text encoder and ~10 GB of VAEs, MiniMax H3 Image INT8 DiT + image VAE ~22 GB (the Qwen3-VL encoder is the shared 15.7 GB H3 one), YuE2 3B int8 ~3.7 GB, ACE Music v1 Flash INT8 ~6.9 GB, SheetSage2 encoder ~1.4 GB. These are rough figures from Comfy-Org's published builds; the exact bytes on disk depend on which point release of each repo you fetch. The truthful source of truth is what HuggingFace serves to your token; treat the numbers above as planning aids, not contracts.
 
 ## Adding a new model in a PR
 
@@ -610,7 +612,7 @@ If your workflow contribution ([`80-adding-a-workflow.md`](80-adding-a-workflow.
 1. **Add a row to this file** with: purpose, HuggingFace repo, upstream link, licence name, gated yes/no, approx size.
 2. **Add the manifest entry** in [`docker/models.manifest`](../docker/models.manifest) so the downloader picks it up.
 3. **Update the disk budget table above.**
-4. **Read the upstream licence yourself** and confirm it is OK for inclusion. The bar is roughly: free for commercial use, no "research only" or "non-commercial" clauses, HuggingFace gating is OK as long as the model is publicly accessible after acceptance. YuE2 is the one sanctioned exception to that bar: it ships as a BYO reference workflow only, because the individual-creator permission does not authorise company-operated serving.
+4. **Read the upstream licence yourself** and confirm it is OK for inclusion. The bar is roughly: free for commercial use, no "research only" or "non-commercial" clauses, HuggingFace gating is OK as long as the model is publicly accessible after acceptance. **Non-commercial exceptions** ship as BYO reference workflows only, because the user runs them on their own machine: YuE2 (CC BY-NC 4.0 + individual-creator permission, which does not authorise company-operated serving) and the optional SheetSage2/MERT-v2-FullSong song-cover stage (CC BY-NC 4.0, no individual waiver).
 5. **Open a [Workflow contribution](https://github.com/looviehq/loovie-community/issues/new?template=workflow_contribution.yml)** so a maintainer can sign off on the licence interpretation before you do the engineering.
 
 ## Common questions

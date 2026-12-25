@@ -416,6 +416,37 @@ def test_music_cover_audio_requires_cover_support(caps: Capabilities) -> None:
     )
 
 
+def test_music_cover_audio_rejects_bad_url_variant_and_conflict(caps: Capabilities) -> None:
+    expect(
+        "INVALID_ARGUMENTS",
+        validate_music,
+        MusicCreateRequest(prompt="folk", model="ace-music-flash", audio_url="file:///tmp/a.mp3"),
+        caps,
+    )
+    expect(
+        "MODE_UNSUPPORTED",
+        validate_music,
+        MusicCreateRequest(
+            prompt="folk",
+            model="ace-music-flash",
+            variant="flash",
+            audio_url="https://example.com/a.mp3",
+        ),
+        caps,
+    )
+    expect(
+        "INVALID_ARGUMENTS",
+        validate_music,
+        MusicCreateRequest(
+            prompt="folk",
+            model="ace-music-flash",
+            score="X:1\nK:C",
+            audio_url="https://example.com/a.mp3",
+        ),
+        caps,
+    )
+
+
 def test_music_vocals_gate(caps: Capabilities) -> None:
     raw = all_capabilities()
     raw["models"]["music"][0]["supportsVocals"] = False

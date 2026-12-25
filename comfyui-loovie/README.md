@@ -110,6 +110,7 @@ the exact files that are still missing.
 | `qwen-image-2-1-*-dwd` | Qwen-Image 2.1 Turbo + Qwen3-VL-8B + Qwen VAE (editing), plus the DWD head in `models/dwd/` |
 | `pika-flex-ref2v-codecopsd*` | INT8 convrot Ref2VA + CodecOPSD LoRA; Extra also TAEH3 (`vae_approx/`) and Sol-H3-VAE (`vae/`) |
 | `longcat-avatar-1-6-distilled` | LongCat Avatar INT8 transformer + DMD/OPSD LoRAs + Whisper encoder, UMT5 and Wan 2.1 VAE |
+| `ace-music-flash-cover-audio` | ACE Music v1 Flash checkpoint + SheetSage2 encoder (`audio_encoders/sheetsage2_bf16.safetensors`) |
 | `ltx25-{t2v,i2v,fl2v}-fast` | LTX 2.5 distilled transformer, Gemma-4-12B text encoder, video + audio VAE |
 | `ltx25-{edit,retake,extend,motion}-fast` | the same LTX 2.5 base weights; source clips are downloaded at request time |
 | `ltx25-ref2v-fast` | the LTX 2.5 base weights plus the Ingredients IC-LoRA (`ltx-2.3-22b-ic-lora-ingredients-0.9.safetensors`, gated) |
