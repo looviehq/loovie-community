@@ -418,8 +418,12 @@ your server").
   "duration": 180,              // seconds, <= maxDurationSeconds
   "seed": -1,
   // Optional ABC score, only for models advertising `supportsScore`
-  // (ACE Music v1 Flash). Its `cover` variant requires it:
-  "score": "X:1\nK:C\nM:4/4\n..."
+  // (ACE Music v1 Flash). Its `cover` variant requires `score` or `audio_url`:
+  "score": "X:1\nK:C\nM:4/4\n...",
+  // Optional source-song URL for a cover, only for models advertising
+  // `supportsCover` (ACE Music v1 Flash with the SheetSage2 cover graph).
+  // The server transcribes it to an ABC score and renders a cover:
+  "audio_url": "https://example.com/source-song.mp3"
 }
 ```
 
@@ -427,7 +431,10 @@ Same response envelope and status poll as the other modalities
 (`/music/status?taskId=...`). Music model selection is model-scoped exactly
 like image/video: the server maps `model` + `variant` to its own workflow. A
 supplied `score` is rejected unless the selected model advertises
-`supportsScore`.
+`supportsScore`; a supplied `audio_url` is rejected unless it advertises
+`supportsCover`. On a cover model, `audio_url` selects the audio-cover graph
+(and defaults `variant` to `cover`) while `score` keeps the score-only cover
+graph.
 
 ### `POST /sfx/create` (Bearer, conditional on `sfx`)
 

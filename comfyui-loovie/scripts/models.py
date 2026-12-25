@@ -112,10 +112,13 @@ def cmd_config(args: argparse.Namespace) -> int:
         print(f"Unknown model id(s): {', '.join(missing)}", file=sys.stderr)
         return 2
     for model in [*video, *image, *music, *sfx]:
-        workflows = known[model].workflows
+        workflows = list(known[model].workflows.values())
+        audio_cover = getattr(known[model], "cover_audio_workflow", "")
+        if audio_cover:
+            workflows.append(audio_cover)
         print(
             f"# {model}: register {len(workflows)} workflow(s), e.g. "
-            f"{next(iter(workflows.values()))}",
+            f"{workflows[0] if workflows else '(none)'}",
             file=sys.stderr,
         )
     default_video = args.default_video or (video[0] if video else "")

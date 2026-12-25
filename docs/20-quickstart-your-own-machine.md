@@ -153,7 +153,7 @@ The script prints the resolved path and source at startup, for example:
 
 - `images`: Qwen-Image 2.1 (Turbo + DWD), Ideogram 4.6 Dev, P-Image-OSS, FLUX 3 Klein, MiniMax H3 Image and their encoders/VAEs (~119 GB).
 - `videos`: LTX 2.3, LTX 2.5, Pika H3 Flex / HD / CodecOPSD (standard, extra, video), HyperFlow H3 Flash and LongCat Avatar 1.6, including the shared H3 encoders/VAEs (~244 GB).
-- `music`: YuE2, Stable Audio 3 and the shared text encoder (~7 GB). This also covers sound effects.
+- `music`: YuE2, ACE Music v1 Flash, Stable Audio 3 and the shared text encoder (~7 GB plus ACE's ~7 GB). This also covers sound effects. To enable song covers, build the SheetSage2 audio encoder with `python comfyui-loovie/scripts/build_sheetsage2.py --models-root <ComfyUI>/models` (CC BY-NC 4.0, ~1.4 GB).
 - `all`: every row (~378 GB).
 
 Pick the smallest set you need. Add `LOOVIE_MODELS=` to limit a run to individual model ids, for example `LOOVIE_MODELS=hyperflow-h3-flash`. The downloader skips files that are already present, so it is safe to re-run after enabling another model.

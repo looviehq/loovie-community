@@ -88,7 +88,7 @@ The Loovie app speaks these capability modes. The "Reference workflow" column sh
 | Video extend | `extend` | LTX 2.5 fast (**shipped**; start or end continuation) |
 | Motion control | `motion` | LTX 2.5 fast (**shipped**; follows a reference clip) |
 | Video upscale | `upscale` | LTX 2.5 fast (**shipped**; 2× latent upscale + refine, keeps source audio) |
-| Text → music | `t2m` | YuE2 (**shipped**), ACE Music v1 Flash (**shipped**; optional ABC score cover) |
+| Text → music | `t2m` | YuE2 (**shipped**), ACE Music v1 Flash (**shipped**; cover variant, with optional ABC score or audio_url song cover via SheetSage2) |
 | Text → sound effect | `t2s` | Stable Audio 3 Small SFX (**shipped**) |
 | Text → speech | `t2sp` | VoxCPM2 (**shipped**; voice design or clone from one reference clip) |
 

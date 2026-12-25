@@ -348,6 +348,8 @@ def validate_music(request: MusicCreateRequest, caps: Capabilities) -> MusicMode
         )
     if request.score and not model.supports_score:
         _fail("MODE_UNSUPPORTED", "This model does not accept an ABC score.")
+    if request.audio_url and not model.supports_cover:
+        _fail("MODE_UNSUPPORTED", "This model does not cover source audio.")
     if request.lyrics and not model.supports_vocals:
         _fail("MODE_UNSUPPORTED", "This model does not support vocals/lyrics.")
     if request.instrumental and not model.supports_instrumental:

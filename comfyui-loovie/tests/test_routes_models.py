@@ -70,6 +70,41 @@ def test_ace_cover_variant_resolves_to_the_score_graph() -> None:
     assert mode == "t2m"
 
 
+def test_ace_cover_audio_resolves_to_the_sheet_stage_graph() -> None:
+    spec, variant, workflow, mode = _resolve_model_request(
+        {"model": "ace-music-flash", "variant": "cover", "audio_url": "https://example.com/song.mp3"},
+        "ace-music-flash-t2m",
+        "music",
+    )
+    assert spec is not None and spec.id == "ace-music-flash"
+    assert variant is not None and variant.id == "cover"
+    assert workflow == "ace-music-flash-cover-audio"
+    assert mode == "t2m"
+
+
+def test_ace_cover_audio_defaults_to_the_cover_variant() -> None:
+    _spec, variant, workflow, _mode = _resolve_model_request(
+        {"model": "ace-music-flash", "audio_url": "https://example.com/song.mp3"},
+        "ace-music-flash-t2m",
+        "music",
+    )
+    assert variant is not None and variant.id == "cover"
+    assert workflow == "ace-music-flash-cover-audio"
+
+
+def test_audio_cover_on_a_model_without_cover_capability_is_refused() -> None:
+    try:
+        _resolve_model_request(
+            {"model": "yue2", "audio_url": "https://example.com/song.mp3"},
+            "yue2-t2m-fast",
+            "music",
+        )
+    except ModelRequestError as exc:
+        assert exc.code == "COVER_UNSUPPORTED"
+    else:  # pragma: no cover
+        raise AssertionError("expected ModelRequestError")
+
+
 def test_inject_music_inputs_carries_the_score() -> None:
     from comfyui_loovie.server.routes import _inject_music_inputs
 
@@ -89,6 +124,17 @@ def test_inject_music_inputs_carries_the_score() -> None:
     assert inputs["score"] == "X:1\nK:C"
     assert inputs["seed"] == 5
     assert inputs["duration"] == 30.0
+
+
+def test_inject_music_inputs_carries_the_cover_audio_url() -> None:
+    from comfyui_loovie.server.routes import _inject_music_inputs
+
+    workflow = {"3": {"class_type": "LoovieCoverAudio", "inputs": {}}}
+    _inject_music_inputs(
+        workflow,
+        {"prompt": "jazz cover", "audio_url": "https://example.com/song.mp3"},
+    )
+    assert workflow["3"]["inputs"]["audio_url"] == "https://example.com/song.mp3"
 
 
 def test_explicit_workflow_is_an_escape_hatch() -> None:

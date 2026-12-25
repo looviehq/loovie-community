@@ -102,7 +102,12 @@ def test_music_input_passes_the_score_through() -> None:
 
 def test_registered_workflows_inject_into_music_input_node() -> None:
     """Every shipped music graph carries a `LoovieMusicInput` node to inject into."""
-    for name in ("yue2_t2m_fast.json", "ace_music_flash_t2m.json", "ace_music_flash_cover.json"):
+    for name in (
+        "yue2_t2m_fast.json",
+        "ace_music_flash_t2m.json",
+        "ace_music_flash_cover.json",
+        "ace_music_flash_cover_audio.json",
+    ):
         workflow = json.loads((REPO_ROOT / "workflows" / name).read_text())
         classes = {node["class_type"] for node in workflow.values()}
         assert "LoovieMusicInput" in classes, name
@@ -121,6 +126,37 @@ def test_ace_music_flash_cover_follows_the_supplied_score() -> None:
     assert encoder["plan_mode"] == "generate"
     # The cover graph relies on the caller's score, so it has no ABC writer.
     assert "AceMusicFlashGenerateABC" not in by_class
+
+
+def test_ace_music_flash_cover_audio_wires_sheetsage2_into_the_encoder() -> None:
+    """The audio cover graph transcribes the source song and follows that ABC."""
+    workflow = json.loads(
+        (REPO_ROOT / "workflows" / "ace_music_flash_cover_audio.json").read_text()
+    )
+    input_id = next(
+        node_id for node_id, node in workflow.items() if node["class_type"] == "LoovieMusicInput"
+    )
+    by_class = {node["class_type"]: node for node in workflow.values()}
+    audio_id = next(
+        node_id for node_id, node in workflow.items() if node["class_type"] == "LoovieCoverAudio"
+    )
+    loader = by_class["AudioEncoderLoader"]["inputs"]
+    assert loader["audio_encoder_name"] == "sheetsage2_bf16.safetensors"
+    transcriber = by_class["SheetSage2AudioToABC"]["inputs"]
+    assert transcriber["audio"] == [audio_id, 0]
+    assert transcriber["mode"] == "full"
+    encoder = by_class["TextEncodeAceMusicFlash"]["inputs"]
+    assert encoder["abc"] == [
+        next(
+            node_id
+            for node_id, node in workflow.items()
+            if node["class_type"] == "SheetSage2AudioToABC"
+        ),
+        0,
+    ]
+    assert encoder["use_abc"] is False
+    assert encoder["caption"] == [input_id, 0]
+    assert encoder["lyrics"] == [input_id, 1]
 
 
 def test_ace_music_flash_graph_wires_caption_lyrics_duration_and_seed() -> None:

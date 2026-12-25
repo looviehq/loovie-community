@@ -66,6 +66,10 @@ MUSIC_PROMPT_CHAR_LIMIT = 2000
 # get their own, generous cap.
 MUSIC_SCORE_CHAR_LIMIT = 100000
 
+# A source-song URL (presigned R2 / tunnel links carry query strings) is much
+# longer than a normal prompt, but still bounded.
+MUSIC_AUDIO_URL_CHAR_LIMIT = 4096
+
 # SFX prompts are short descriptions, not lyric sheets. The cap mirrors the
 # app-side SFX DTO bound.
 SFX_PROMPT_CHAR_LIMIT = 2000
@@ -215,12 +219,15 @@ def _log_safe_body(body: dict[str, Any]) -> dict[str, Any]:
         out["reference_image_urls"] = [_redact(u) for u in out["reference_image_urls"]]
     if isinstance(out.get("reference_video_urls"), list):
         out["reference_video_urls"] = [_redact(u) for u in out["reference_video_urls"]]
+    if isinstance(out.get("reference_audio_urls"), list):
+        out["reference_audio_urls"] = [_redact(u) for u in out["reference_audio_urls"]]
     for key in (
         "mask_url",
         "start_frame_url",
         "end_frame_url",
         "source_video_url",
         "motion_video_url",
+        "audio_url",
     ):
         v = out.get(key)
         if isinstance(v, str) and v:
@@ -473,19 +480,22 @@ def _inject_music_inputs(workflow: dict[str, Any], body: dict[str, Any]) -> None
     lyrics = str(body.get("lyrics", "") or "")
     instrumental = bool(body.get("instrumental", False))
     score = str(body.get("score", "") or "")
+    audio_url = str(body.get("audio_url", "") or "").strip()
 
     for node in workflow.values():
-        if node.get("class_type", "") != "LoovieMusicInput":
-            continue
+        cls = node.get("class_type", "")
         inputs = node.setdefault("inputs", {})
-        inputs["prompt"] = prompt
-        inputs["lyrics"] = lyrics
-        inputs["instrumental"] = instrumental
-        inputs["seed"] = int(body.get("seed", -1))
-        inputs["score"] = score
-        duration = body.get("duration")
-        if duration is not None:
-            inputs["duration"] = float(duration)
+        if cls == "LoovieMusicInput":
+            inputs["prompt"] = prompt
+            inputs["lyrics"] = lyrics
+            inputs["instrumental"] = instrumental
+            inputs["seed"] = int(body.get("seed", -1))
+            inputs["score"] = score
+            duration = body.get("duration")
+            if duration is not None:
+                inputs["duration"] = float(duration)
+        elif cls == "LoovieCoverAudio":
+            inputs["audio_url"] = audio_url
 
 
 def _inject_sfx_inputs(workflow: dict[str, Any], body: dict[str, Any]) -> None:
@@ -570,9 +580,12 @@ _MODEL_ERROR_MESSAGES: dict[str, str] = {
     "CONTEXT_UNSUPPORTED": "That context length is outside this model's limits.",
     "CAMERA_MOTION_UNSUPPORTED": "That camera move is not supported by this model.",
     "KEEP_ORIGINAL_AUDIO_UNSUPPORTED": "Only edit and motion can keep the source audio.",
-    "SCORE_REQUIRED": "This music variant requires an ABC score.",
+    "SCORE_REQUIRED": "This music variant requires an ABC score or audio_url.",
     "SCORE_UNSUPPORTED": "That music model cannot follow a supplied ABC score.",
     "SCORE_TOO_LONG": "The ABC score is too long.",
+    "COVER_UNSUPPORTED": "That music model cannot cover a source audio clip.",
+    "COVER_AUDIO_REQUIRED": "Covering a song requires an http(s) audio_url.",
+    "COVER_AUDIO_TOO_LONG": "The audio_url is too long.",
 }
 
 
@@ -658,6 +671,7 @@ def _resolve_model_request(
     specs = available_models(manager.config, manager.get_workflow_names())
     default_spec = default_model(specs, manager.config, modality)
     mode = _request_mode(body, modality)
+    audio_cover = modality == "music" and bool(str(body.get("audio_url", "") or "").strip())
 
     try:
         spec, variant, workflow = resolve_workflow(
@@ -666,6 +680,7 @@ def _resolve_model_request(
             mode=mode,
             variant_id=str(body.get("variant", "") or ""),
             default_model_id=default_spec.id if default_spec is not None else None,
+            audio_cover=audio_cover,
         )
     except LookupError as exc:
         raise ModelRequestError(str(exc) or "MODE_UNSUPPORTED") from None
@@ -885,12 +900,40 @@ async def _setup_and_submit(
 
     if modality == "music":
         score = str(body.get("score", "") or "")
+        audio_url = str(body.get("audio_url", "") or "").strip()
         if len(score) > MUSIC_SCORE_CHAR_LIMIT:
             return None, web.json_response(
                 {
                     "code": 400,
                     "msg": _MODEL_ERROR_MESSAGES["SCORE_TOO_LONG"],
                     "fail_code": "SCORE_TOO_LONG",
+                },
+                status=400,
+            )
+        if len(audio_url) > MUSIC_AUDIO_URL_CHAR_LIMIT:
+            return None, web.json_response(
+                {
+                    "code": 400,
+                    "msg": _MODEL_ERROR_MESSAGES["COVER_AUDIO_TOO_LONG"],
+                    "fail_code": "COVER_AUDIO_TOO_LONG",
+                },
+                status=400,
+            )
+        if audio_url and not audio_url.lower().startswith(("https://", "http://")):
+            return None, web.json_response(
+                {
+                    "code": 400,
+                    "msg": _MODEL_ERROR_MESSAGES["COVER_AUDIO_REQUIRED"],
+                    "fail_code": "COVER_AUDIO_REQUIRED",
+                },
+                status=400,
+            )
+        if spec is not None and audio_url and not spec.supports_cover:
+            return None, web.json_response(
+                {
+                    "code": 400,
+                    "msg": _MODEL_ERROR_MESSAGES["COVER_UNSUPPORTED"],
+                    "fail_code": "COVER_UNSUPPORTED",
                 },
                 status=400,
             )
@@ -903,7 +946,7 @@ async def _setup_and_submit(
                 },
                 status=400,
             )
-        if variant is not None and variant.id == "cover" and not score.strip():
+        if variant is not None and variant.id == "cover" and not score.strip() and not audio_url:
             return None, web.json_response(
                 {
                     "code": 400,

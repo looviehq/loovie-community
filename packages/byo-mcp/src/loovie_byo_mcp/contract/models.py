@@ -108,6 +108,7 @@ class MusicModel(ContractModel):
     supports_vocals: bool = False
     supports_instrumental: bool = False
     supports_score: bool = False
+    supports_cover: bool = False
     prompt_char_limit: int | None = None
 
 
@@ -257,6 +258,7 @@ class MusicCreateRequest(CreateRequest):
     variant: str | None = None
     lyrics: str | None = None
     score: str | None = None
+    audio_url: str | None = None
     instrumental: bool | None = None
     duration: int | None = None
     seed: int = -1

@@ -154,6 +154,9 @@ def _enabled_workflows(config: Mapping[str, Any], *, all_workflows: bool) -> dic
             for workflow in spec.workflows.values():
                 if workflow in owners:
                     owners[workflow] = spec.id
+            audio_cover = getattr(spec, "cover_audio_workflow", "")
+            if audio_cover and audio_cover in owners:
+                owners[audio_cover] = spec.id
         return owners
 
     owners: dict[str, str] = {}
@@ -161,6 +164,9 @@ def _enabled_workflows(config: Mapping[str, Any], *, all_workflows: bool) -> dic
         for workflow in spec.workflows.values():
             if workflow in registered:
                 owners[workflow] = spec.id
+        audio_cover = getattr(spec, "cover_audio_workflow", "")
+        if audio_cover and audio_cover in registered:
+            owners[audio_cover] = spec.id
     return owners
 
 
