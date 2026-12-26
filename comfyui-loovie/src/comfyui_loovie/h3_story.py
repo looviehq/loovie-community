@@ -16,8 +16,10 @@ import contextlib
 import json
 import logging
 import os
+import shlex
 import shutil
 import subprocess
+import tempfile
 import threading
 import time
 import urllib.error
@@ -61,9 +63,16 @@ _DEFAULT_VARIANTS: dict[str, dict[str, Any]] = {
 _DEFAULTS: dict[str, Any] = {
     "enabled": False,
     "comfy_api_url": "",
+    "llm_mode": "external",
     "llm_url": "",
-    "llm_model": "qwen4-35b-a3b-heretic-v3",
+    "llm_model": "qwen4-35b-a3b",
+    "llm_model_path": "",
+    "llm_mmproj_path": "",
+    "llm_host": "127.0.0.1",
+    "llm_port": 8091,
     "llm_ctx": 32768,
+    "llm_startup_timeout_seconds": 300,
+    "llm_stop_when_done": True,
     "chain_prefix": "story",
     "model_file": "minimax_h3_fl2va_pruned_fp8_scaled.safetensors",
     "clip_file": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
@@ -141,11 +150,21 @@ def story_settings(config: Mapping[str, Any] | None) -> dict[str, Any]:
         else:
             out[key] = str(value or "").strip()
 
+    command_raw = raw.get("llm_command")
+    command: list[str] = []
+    if isinstance(command_raw, str):
+        command = shlex.split(command_raw)
+    elif isinstance(command_raw, (list, tuple)):
+        command = [str(part) for part in command_raw]
+    out["llm_command"] = command
+
     env_enabled = _env_value("LOOVIE_H3_STORY_ENABLED")
     if env_enabled:
         out["enabled"] = _as_bool(env_enabled)
     if _env_value("LOOVIE_H3_STORY_COMFY_URL"):
         out["comfy_api_url"] = _env_value("LOOVIE_H3_STORY_COMFY_URL").rstrip("/")
+    if _env_value("LOOVIE_H3_STORY_LLM_MODE"):
+        out["llm_mode"] = _env_value("LOOVIE_H3_STORY_LLM_MODE").lower()
     if _env_value("LOOVIE_H3_STORY_LLM_URL"):
         out["llm_url"] = _env_value("LOOVIE_H3_STORY_LLM_URL").rstrip("/")
     if _env_value("LOOVIE_H3_STORY_LLM_MODEL"):
@@ -153,7 +172,15 @@ def story_settings(config: Mapping[str, Any] | None) -> dict[str, Any]:
     if _env_value("LOOVIE_H3_STORY_CHAIN_PREFIX"):
         out["chain_prefix"] = _env_value("LOOVIE_H3_STORY_CHAIN_PREFIX")
 
+    mode = str(out.get("llm_mode") or "external").strip().lower()
+    out["llm_mode"] = mode if mode in ("external", "managed") else "external"
     out["llm_url"] = str(out["llm_url"]).rstrip("/")
+    out["llm_model_path"] = str(out["llm_model_path"] or "").strip()
+    out["llm_mmproj_path"] = str(out["llm_mmproj_path"] or "").strip()
+    out["llm_host"] = str(out["llm_host"] or "127.0.0.1").strip() or "127.0.0.1"
+    out["llm_port"] = max(1, min(65535, int(out["llm_port"])))
+    out["llm_ctx"] = max(1024, int(out["llm_ctx"]))
+    out["llm_startup_timeout_seconds"] = max(1, int(out["llm_startup_timeout_seconds"]))
     out["comfy_api_url"] = str(out["comfy_api_url"]).rstrip("/")
     out["chain_prefix"] = (
         "".join(
@@ -403,6 +430,193 @@ def _request_json(
         return json.loads(raw)
     except ValueError as exc:
         raise StoryError(f"Invalid JSON from {url}") from exc
+
+
+def _llm_url(settings: Mapping[str, Any]) -> str:
+    host = str(settings.get("llm_host") or "127.0.0.1")
+    if host in ("0.0.0.0", "::"):
+        host = "127.0.0.1"
+    return f"http://{host}:{int(settings.get('llm_port') or 8091)}"
+
+
+def render_llm_command(settings: Mapping[str, Any]) -> list[str]:
+    """Expand the configured managed LLM command template."""
+    template = settings.get("llm_command") or []
+    if not template:
+        raise StoryError(
+            "h3_story.llm_mode is managed but h3_story.llm_command is empty. "
+            "Set the llama-server/docker command in config.yaml."
+        )
+    joined = " ".join(str(p) for p in template)
+    values = {
+        "port": str(int(settings.get("llm_port") or 8091)),
+        "ctx": str(int(settings.get("llm_ctx") or 32768)),
+        "model": str(settings.get("llm_model_path") or ""),
+        "mmproj": str(settings.get("llm_mmproj_path") or ""),
+        "alias": str(settings.get("llm_model") or "qwen4-35b-a3b"),
+    }
+    for key in ("model", "mmproj"):
+        if "{" + key + "}" in joined:
+            path_key = "llm_model_path" if key == "model" else "llm_mmproj_path"
+            path = str(settings.get(path_key) or "")
+            if not path:
+                raise StoryError(f"h3_story.{path_key} is required by the managed LLM command")
+            if not os.path.isfile(path):
+                raise StoryError(f"Managed LLM file not found: {path}")
+    out: list[str] = []
+    for part in template:
+        item = str(part)
+        for key, value in values.items():
+            item = item.replace("{" + key + "}", value)
+        out.append(item)
+    return out
+
+
+def _llm_healthy(url: str) -> bool:
+    try:
+        req = urllib.request.Request(url.rstrip("/") + "/health", method="GET")
+        with urllib.request.urlopen(req, timeout=2) as resp:
+            return int(getattr(resp, "status", 200)) == 200
+    except Exception:
+        return False
+
+
+def _log_tail(path: str, limit: int = 2000) -> str:
+    try:
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            data = handle.read()
+        return data[-limit:].strip()
+    except OSError:
+        return ""
+
+
+class ManagedLLM:
+    """Starts the configured Story LLM for a story run and stops it afterwards."""
+
+    def __init__(self, settings: Mapping[str, Any]) -> None:
+        self.settings = dict(settings)
+        self.key = (
+            tuple(settings.get("llm_command") or []),
+            settings.get("llm_model_path"),
+            settings.get("llm_mmproj_path"),
+            settings.get("llm_host"),
+            settings.get("llm_port"),
+            settings.get("llm_ctx"),
+            settings.get("llm_model"),
+        )
+        self.lock = threading.Lock()
+        self.proc: subprocess.Popen[bytes] | None = None
+        self.log_path = os.path.join(
+            tempfile.gettempdir(),
+            f"loovie-h3-story-llm-{os.getpid()}-{int(settings.get('llm_port') or 8091)}.log",
+        )
+        self.users = 0
+
+    def _stop_locked(self) -> None:
+        proc = self.proc
+        self.proc = None
+        if proc is not None and proc.poll() is None:
+            with contextlib.suppress(OSError):
+                proc.terminate()
+            try:
+                proc.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                with contextlib.suppress(OSError):
+                    proc.kill()
+                with contextlib.suppress(Exception):
+                    proc.wait(timeout=5)
+
+    def _start_locked(self) -> str:
+        url = _llm_url(self.settings)
+        if self.proc is not None and self.proc.poll() is None and _llm_healthy(url):
+            return url
+        self._stop_locked()
+        cmd = render_llm_command(self.settings)
+        log_dir = os.path.dirname(self.log_path) or tempfile.gettempdir()
+        os.makedirs(log_dir, exist_ok=True)
+        try:
+            with open(self.log_path, "ab") as log_file:
+                self.proc = subprocess.Popen(
+                    cmd,
+                    stdout=log_file,
+                    stderr=subprocess.STDOUT,
+                )
+        except OSError as exc:
+            self._stop_locked()
+            raise StoryError(f"Could not start the managed Story LLM: {exc}") from exc
+        timeout = float(self.settings.get("llm_startup_timeout_seconds") or 300)
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            if self.proc.poll() is not None:
+                code = self.proc.returncode
+                tail = _log_tail(self.log_path)
+                self._stop_locked()
+                raise StoryError(
+                    f"Managed Story LLM exited with code {code} during startup: {tail}"
+                )
+            if _llm_healthy(url):
+                logger.info("[Nexus] Managed Story LLM ready at %s", url)
+                return url
+            time.sleep(1)
+        tail = _log_tail(self.log_path)
+        self._stop_locked()
+        raise StoryError(f"Managed Story LLM did not become healthy within {int(timeout)}s: {tail}")
+
+    def acquire(self) -> str:
+        with self.lock:
+            url = self._start_locked()
+            self.users += 1
+            return url
+
+    def release(self) -> None:
+        with self.lock:
+            self.users = max(0, self.users - 1)
+            if self.users == 0 and bool(self.settings.get("llm_stop_when_done", True)):
+                self._stop_locked()
+
+    def stop(self) -> None:
+        with self.lock:
+            self._stop_locked()
+
+
+_MANAGED_LLM: ManagedLLM | None = None
+_MANAGED_LLM_LOCK = threading.Lock()
+
+
+def managed_llm(settings: Mapping[str, Any]) -> ManagedLLM:
+    global _MANAGED_LLM
+    candidate = ManagedLLM(settings)
+    with _MANAGED_LLM_LOCK:
+        if _MANAGED_LLM is None or _MANAGED_LLM.key != candidate.key:
+            if _MANAGED_LLM is not None:
+                _MANAGED_LLM.stop()
+            _MANAGED_LLM = candidate
+        return _MANAGED_LLM
+
+
+def read_nexus_prefs(comfy_url: str) -> dict[str, Any] | None:
+    try:
+        data = _request_json(f"{comfy_url}/h3_motion_context/nexus/prefs", timeout=15.0)
+    except StoryError:
+        return None
+    if isinstance(data, dict) and isinstance(data.get("llm"), dict):
+        return dict(data["llm"])
+    return None
+
+
+def restore_nexus_llm_prefs(comfy_url: str, llm: Mapping[str, Any] | None) -> None:
+    if not llm:
+        return
+    try:
+        _request_json(
+            f"{comfy_url}/h3_motion_context/nexus/prefs",
+            method="POST",
+            payload={"llm": dict(llm)},
+            headers={"Origin": comfy_url},
+            timeout=15.0,
+        )
+    except StoryError as exc:
+        logger.warning("Could not restore Nexus LLM prefs after story: %s", exc)
 
 
 def configure_nexus_prefs(comfy_url: str, settings: Mapping[str, Any]) -> None:
@@ -660,8 +874,16 @@ def run_story_task(
             current_node=node,
         )
 
+    managed: ManagedLLM | None = None
+    old_llm: dict[str, Any] | None = None
+    effective_settings = dict(settings)
     try:
-        configure_nexus_prefs(comfy_url, settings)
+        if settings.get("llm_mode") == "managed":
+            set_progress(0, "starting Story LLM")
+            managed = managed_llm(settings)
+            effective_settings["llm_url"] = managed.acquire()
+            old_llm = read_nexus_prefs(comfy_url)
+        configure_nexus_prefs(comfy_url, effective_settings)
         for clip in range(1, int(clips_total) + 1):
             set_progress(clip - 1, f"writing and rendering clip {clip}/{clips_total}")
             state = build_clip_state(
@@ -739,6 +961,11 @@ def run_story_task(
             progress=100,
         )
         logger.exception("Story task %s failed: %s", task_id, message)
+    finally:
+        if managed is not None:
+            if old_llm is not None:
+                restore_nexus_llm_prefs(comfy_url, old_llm)
+            managed.release()
 
 
 def start_story_task(

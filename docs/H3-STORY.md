@@ -29,11 +29,156 @@ repository. Install it separately in `ComfyUI/custom_nodes/ComfyUI-H3-Motion-Con
   Pika workflows (`minimax_h3_fl2va_pruned_fp8_scaled.safetensors`,
   `qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors`, the video/audio VAEs, and the
   Pika adapters).
-- An OpenAI-compatible story LLM with vision (Qwen4 35B A3B recommended).
-  Point `h3_story.llm_url` at it. If left empty, Nexus's existing Enhancer
-  preferences are used.
+- An OpenAI-compatible story LLM with vision (official Qwen4 35B A3B
+  recommended). `llm_mode: managed` starts it via `llm_command`; `external`
+  points `h3_story.llm_url` at an existing server. If `llm_url` is empty in
+  external mode, Nexus's existing Enhancer preferences are used.
 - `ffmpeg` on `PATH` on the BYO server.
 - `loovie-byo-mcp` installed if agents should call the story through MCP.
+
+## Setting up the managed Story LLM (official Qwen4-35B-A3B)
+
+The shipped `llm_mode: managed` configuration runs the **official**
+[`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) GGUF with
+llama.cpp. It uses the official `ggml-org/Qwen4-35B-A3B-GGUF` conversion and
+its matching vision projector. Do not use the older Heretic/uncensored
+experiment or a community 27B REAP prune for the default setup.
+
+### 1. Disk and memory
+
+- About **32 GiB free disk** for the Q4_K_M shards (~30.6 GiB) plus the
+  Q8_0 mmproj (~0.6 GiB).
+- The Q4_K_M model is ~30.6 GiB in system/unified memory when all layers are on
+  the GPU (`--n-gpu-layers 999` in the shipped command). On a discrete GPU
+  with limited VRAM, lower `--n-gpu-layers` or leave `llm_mode: external` and
+  run the LLM on another machine. On a GB10/unified-memory host it fits
+  alongside the H3 models.
+- The Story LLM starts once per story run and is stopped after the movie is
+  assembled (`llm_stop_when_done: true`), so it does not sit in GPU memory
+  while you are only doing image/single-shot generations.
+
+### 2. Install `hf` and download the official model
+
+```sh
+# HuggingFace CLI (any recent version; skip if `hf` is already on PATH)
+pip install -U huggingface_hub
+
+mkdir -p /models/llm/Qwen4-35B-A3B-GGUF
+hf download ggml-org/Qwen4-35B-A3B-GGUF \
+  --local-dir /models/llm/Qwen4-35B-A3B-GGUF \
+  --include \
+    'Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf' \
+    'Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf' \
+    'Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf' \
+    'mmproj-Qwen4-35B-A3B-Q8_0.gguf'
+```
+
+Expected files under `/models/llm/Qwen4-35B-A3B-GGUF/`:
+
+```text
+Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf
+Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf
+Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf   # keep all three shards together
+mmproj-Qwen4-35B-A3B-Q8_0.gguf             # vision projector for clip endings
+```
+
+A quick sanity check:
+
+```sh
+ls -lh /models/llm/Qwen4-35B-A3B-GGUF/
+```
+
+The official Qwen4-35B-A3B weights are Apache-2.0; see the model card and
+[`MODELS.md`](MODELS.md).
+
+### 3. Get llama.cpp
+
+The shipped config uses the official CUDA server image:
+
+```sh
+docker pull ghcr.io/ggml-org/llama.cpp:server-cuda
+# Verify the host can see the GPU through Docker:
+docker run --rm --gpus all ghcr.io/ggml-org/llama.cpp:server-cuda --version
+```
+
+If you have a native `llama-server` binary instead of Docker, change
+`h3_story.llm_command` to point at it. The placeholder contract is the same:
+
+```yaml
+llm_command:
+  - /path/to/llama-server
+  - --model
+  - "{model}"
+  - --mmproj
+  - "{mmproj}"
+  - --alias
+  - "{alias}"
+  - --host
+  - "127.0.0.1"
+  - --port
+  - "{port}"
+  - --ctx-size
+  - "{ctx}"
+  - --n-gpu-layers
+  - "999"
+  - --flash-attn
+  - "on"
+  - --jinja
+```
+
+If your model files live somewhere other than `/models/llm`, update
+`llm_model_path`, `llm_mmproj_path`, and the `-v` mount in `llm_command`
+together. The paths inside the Docker command must be the container paths.
+
+### 4. Verify the full managed path
+
+Restart ComfyUI after editing `config.yaml`, then check:
+
+```sh
+make restart
+curl -s http://127.0.0.1:8188/loovie/health
+curl -s -H 'x-loovie-byo-contract: 3' http://127.0.0.1:8188/loovie/capabilities \
+  | python3 -c 'import sys,json; print(json.load(sys.stdin)["models"]["stories"])'
+```
+
+Create a short test story (5–7 seconds is enough to exercise planning, one or
+two clips, and movie assembly):
+
+```sh
+TOKEN="$(grep '^LOOVIE_API_TOKEN=' .byo-server.env | cut -d= -f2-)"
+BASE=http://127.0.0.1:8188
+
+TASK_ID=$(curl -s -X POST "$BASE/stories/create" \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"prompt":"A small robot finds a glowing seed in a ruined greenhouse.","duration":5,"variant":"official"}' \
+  | python3 -c 'import sys,json; print(json.load(sys.stdin)["data"]["taskId"])')
+
+watch -n 5 "curl -s '$BASE/stories/status?taskId=$TASK_ID' \
+  -H 'Authorization: Bearer $TOKEN' | python3 -m json.tool | head -30"
+```
+
+The first startup may take ~30–90 seconds to load the 30 GiB model before the
+task progresses to clip writing/rendering. Container/process output is written
+to `/tmp/loovie-h3-story-llm-<pid>-<port>.log` (Linux temp directory; check
+`python -c 'import tempfile; print(tempfile.gettempdir())'`).
+
+### 5. External LLM mode (already-running server)
+
+If you already run Qwen4-35B-A3B under SGLang, vLLM, or a shared llama-server,
+skip Docker/model downloads above and use:
+
+```yaml
+h3_story:
+  enabled: true
+  llm_mode: "external"
+  llm_url: "http://127.0.0.1:8008"   # include scheme; /v1 is added by the client
+  llm_model: "qwen4-35b-a3b"
+  # llm_command / llm_model_path / llm_mmproj_path are unused in external mode
+```
+
+The external server must expose an OpenAI-compatible chat endpoint with vision
+support (the Story writer sends five ending-frame images per continuation
+clip). It stays resident while running and is not stopped by the adapter.
 
 ## Configuration
 
@@ -42,8 +187,46 @@ In `comfyui-loovie/config.yaml`:
 ```yaml
 h3_story:
   enabled: true
-  llm_url: "http://127.0.0.1:8008"
-  llm_model: "qwen4-35b-a3b-heretic-v3"
+  # managed: start the official Qwen4 GGUF with llm_command for each story run
+  # external: use an already-running OpenAI-compatible server at llm_url
+  llm_mode: "managed"
+  llm_url: "http://127.0.0.1:8091"
+  llm_model: "qwen4-35b-a3b"
+  llm_host: "127.0.0.1"
+  llm_port: 8091
+  llm_ctx: 32768
+  llm_startup_timeout_seconds: 300
+  llm_stop_when_done: true
+  llm_model_path: "/models/llm/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf"
+  llm_mmproj_path: "/models/llm/Qwen4-35B-A3B-GGUF/mmproj-Qwen4-35B-A3B-Q8_0.gguf"
+  llm_command:
+    - docker
+    - run
+    - --rm
+    - --gpus
+    - all
+    - -p
+    - "127.0.0.1:{port}:{port}"
+    - -v
+    - "/models/llm:/models/llm:ro"
+    - "ghcr.io/ggml-org/llama.cpp:server-cuda"
+    - --model
+    - "{model}"
+    - --mmproj
+    - "{mmproj}"
+    - --alias
+    - "{alias}"
+    - --host
+    - "0.0.0.0"
+    - --port
+    - "{port}"
+    - --ctx-size
+    - "{ctx}"
+    - --n-gpu-layers
+    - "999"
+    - --flash-attn
+    - "on"
+    - --jinja
   chain_prefix: "story"
   model_file: "minimax_h3_fl2va_pruned_fp8_scaled.safetensors"
   clip_file: "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors"
@@ -78,13 +261,23 @@ h3_story:
 - `low_res_refine: false` in the shipped config. Set it to `true` to add
   Nexus's extra 4-step refinement pass (sharper, but roughly 10 model
   evaluations per clip instead of 6).
-- `llm_url` must point at the OpenAI-compatible chat server. With an external
-  always-on server, that server stays resident on the GPU. Leave `llm_url`
-  empty to use Nexus's existing Enhancer preferences instead.
+- `llm_mode: managed` starts `llm_command` before the first clip, waits for
+  `/health` on `llm_host:llm_port`, points Nexus at it, and stops it after the
+  story finishes (`llm_stop_when_done: true`). The command template supports
+  `{port}`, `{ctx}`, `{model}`, `{mmproj}`, and `{alias}`. Swap `docker ...`
+  for a host `llama-server` command if you do not use Docker.
+- `llm_mode: external` uses an already-running OpenAI-compatible server at
+  `llm_url`; it stays resident on the GPU. Leave `llm_url` empty to use
+  Nexus's existing Enhancer preferences instead.
+- The shipped model is **official Qwen4-35B-A3B** (GGUF + mmproj), not a
+  community uncensored/Heretic variant. See
+  [Setting up the managed Story LLM](#setting-up-the-managed-story-llm-official-qwen4-35b-a3b)
+  above for the exact download, Docker, and verification commands.
 
 Environment overrides: `LOOVIE_H3_STORY_ENABLED`,
-`LOOVIE_H3_STORY_COMFY_URL`, `LOOVIE_H3_STORY_LLM_URL`,
-`LOOVIE_H3_STORY_LLM_MODEL`, `LOOVIE_H3_STORY_CHAIN_PREFIX`.
+`LOOVIE_H3_STORY_COMFY_URL`, `LOOVIE_H3_STORY_LLM_MODE`,
+`LOOVIE_H3_STORY_LLM_URL`, `LOOVIE_H3_STORY_LLM_MODEL`,
+`LOOVIE_H3_STORY_CHAIN_PREFIX`.
 
 When enabled, `/loovie/capabilities` (with contract header `3`) adds
 `models.stories` with model id `h3-motion-story`, `capabilities: ["t2v"]`,
@@ -187,10 +380,21 @@ forward such as `ssh -L` still counts as local. See the security section in
   is 6 main sampling steps at 864×480 plus text encoding, VAE decode and
   encoding. Enabling `low_res_refine` adds a second 4-step pass at 63% noise
   (~10 model evaluations total) and takes noticeably longer.
-- Story LLM writing is additional per-clip time before each render; the LLM
-  stays resident when `llm_url` is an external always-on server. On
-  unified-memory boxes ensure the H3 models + LLM fit together; otherwise let
-  Nexus manage `llama-server` instead.
+- Story LLM writing is additional per-clip time before each render. In
+  `managed` mode it starts once for the story and stops after the movie is
+  built; in `external` mode it stays resident. On unified-memory boxes make
+  sure the H3 models + LLM fit together.
+- Managed mode needs the GGUF shards and mmproj on disk plus the configured
+  container image/host `llama-server`. The first start pays model load time
+  (allow up to `llm_startup_timeout_seconds`).
+- If the managed command exits or never becomes healthy, the task fails with
+  `STORY_ERROR`. Check `/tmp/loovie-h3-story-llm-<pid>-<port>.log`; common
+  causes are missing model shards, a missing image (`docker pull`), no
+  NVIDIA container runtime (`docker run --gpus all ...` test fails), or port
+  `llm_port` already in use.
+- `llm_stop_when_done: false` keeps the managed process/container alive after
+  the first story so later stories reuse it; default `true` frees GPU memory
+  when the movie is finished.
 - A 7-second, 2-clip official test on a GB10 took ~280s total including story
   writing, clip renders, and movie assembly.
 
