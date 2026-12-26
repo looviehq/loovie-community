@@ -43,9 +43,7 @@ def _has_package(name: str) -> bool:
         return False
 
 
-def missing_requirements(
-    workflow: Mapping[str, Any], node_types: Collection[str]
-) -> list[str]:
+def missing_requirements(workflow: Mapping[str, Any], node_types: Collection[str]) -> list[str]:
     """What `workflow` needs that this install does not have."""
 
     missing: set[str] = set()
