@@ -129,6 +129,72 @@ async def test_story_tool_schema_and_wait_flow(make_app) -> None:
         assert "https://example.com/result.png" in text_of(resumed)
 
 
+async def test_story_clip_urls_surface_in_status_timeout_and_success(make_app) -> None:
+    fake = FakeBYO(all_capabilities())
+    clip = {
+        "clip": 1,
+        "url": "https://example.com/clip1.mp4",
+        "filename": "take_001.mp4",
+        "subfolder": "Nexus/story_1/video/takes/clip_00001",
+    }
+    fake.status_script = [
+        {"state": "processing", "progress": 40, "clips": [clip]},
+        {
+            "state": "success",
+            "progress": 100,
+            "clips": [clip],
+            "resultJson": json.dumps({"resultUrls": ["https://example.com/movie.mp4"]}),
+        },
+    ]
+    app = make_app(byo=fake)
+    async with connected_client(app.server) as session:
+        started = await session.call_tool(
+            "generate_story", {"prompt": "a fox", "duration": 5, "wait": False}
+        )
+        task_id = "task_stories_1"
+        assert task_id in text_of(started)
+
+        status = await session.call_tool("get_task_status", {"task_id": task_id})
+        status_text = text_of(status)
+        assert "clip 1: https://example.com/clip1.mp4" in status_text
+
+    # A fresh task whose wait times out should list the clip ready so far.
+    fake2 = FakeBYO(all_capabilities())
+    fake2.status_script = [{"state": "processing", "progress": 40, "clips": [clip]}]
+    app2 = make_app(byo=fake2)
+    async with connected_client(app2.server) as session:
+        started = await session.call_tool(
+            "generate_story", {"prompt": "a fox", "duration": 5, "wait": False}
+        )
+        assert "task_stories_1" in text_of(started)
+        timed = await session.call_tool(
+            "wait_for_task",
+            {"task_id": "task_stories_1", "kind": "stories", "timeout_seconds": 0.001},
+        )
+        timed_text = text_of(timed)
+        assert "still running" in timed_text
+        assert "Clips ready so far" in timed_text
+        assert "https://example.com/clip1.mp4" in timed_text
+
+    # Success output should include the movie and individual clip links.
+    fake3 = FakeBYO(all_capabilities())
+    fake3.status_script = [
+        {"state": "processing", "progress": 40, "clips": [clip]},
+        {
+            "state": "success",
+            "progress": 100,
+            "clips": [clip],
+            "resultJson": json.dumps({"resultUrls": ["https://example.com/movie.mp4"]}),
+        },
+    ]
+    app3 = make_app(byo=fake3)
+    async with connected_client(app3.server) as session:
+        result = await session.call_tool("generate_story", {"prompt": "a fox", "duration": 5})
+        result_text = text_of(result)
+        assert "https://example.com/movie.mp4" in result_text
+        assert "clip 1: https://example.com/clip1.mp4" in result_text
+
+
 async def test_generate_story_end_to_end(make_app) -> None:
     app = make_app()
     async with connected_client(app.server) as session:

@@ -199,6 +199,13 @@ class TaskRef(ContractModel):
     task_id: str
 
 
+class StoryClip(ContractModel):
+    clip: int
+    url: str
+    filename: str = ""
+    subfolder: str = ""
+
+
 class TaskStatus(ContractModel):
     task_id: str
     state: TaskState
@@ -207,6 +214,7 @@ class TaskStatus(ContractModel):
     step: int | None = None
     total_steps: int | None = None
     current_node: str | None = None
+    clips: list[StoryClip] = Field(default_factory=list)
     result_json: str | None = None
     total_seconds: float | None = None
     fail_code: str | None = None

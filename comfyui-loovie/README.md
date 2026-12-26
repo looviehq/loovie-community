@@ -70,11 +70,15 @@ the custom node or LLM server is absent.
 
 - Defaults in the shipped `config.yaml`: `enabled: true`,
   `low_res_refine: false`, Pika H3 Flex official 6-step adapter as the default
-  variant, Turbo 4-step as the draft variant.
+  variant, Turbo 4-step as the draft variant, and `llm_mode: managed` running
+  official Qwen4-35B-A3B GGUF via `llama.cpp` when a story task starts.
 - Requires ComfyUI 0.48.0+, the external custom node (GPL-3.0, not vendored
   here), the Pika/MiniMax weights already used by the Pika workflows, a local
-  OpenAI-compatible vision LLM (Qwen4 35B recommended), and `ffmpeg` on `PATH`.
-- Full setup, request/response shape, performance notes and licensing:
+  OpenAI-compatible vision LLM (official Qwen4-35B-A3B recommended), and
+  `ffmpeg` on `PATH`.
+- Full setup — including downloading the official Qwen4-35B-A3B GGUF + mmproj,
+  the llama.cpp Docker image or native `llama-server` command, verification,
+  external-LLM mode, request/response shape, performance notes and licensing:
   [`docs/H3-STORY.md`](../docs/H3-STORY.md).
 
 `/mcp` is mounted on the same port when `loovie-byo-mcp` is installed; it

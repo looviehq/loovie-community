@@ -77,14 +77,53 @@ models:
 
 # Optional long-form H3 Motion Context Story adapter.
 # Requires the external ComfyUI-H3-Motion-Context custom node (not vendored;
-# GPL-3.0) and an OpenAI-compatible story LLM (Qwen4 35B recommended).
-# Set enabled: false when the custom node or LLM server is not installed.
+# GPL-3.0) and a vision-capable OpenAI-compatible story LLM (official
+# Qwen4-35B-A3B recommended). Set enabled: false when not installed.
 h3_story:
   enabled: true
-  # LLM endpoint for Nexus's Story writer. Leave empty to use whatever is
-  # already configured in Nexus's Enhancer preferences.
-  llm_url: "http://127.0.0.1:8008"
-  llm_model: "qwen4-35b-a3b-heretic-v3"
+  # llm_mode: managed starts llm_command for each story run and stops it when
+  # done. Use llm_mode: external to point llm_url at an already-running server.
+  llm_mode: "managed"
+  llm_url: "http://127.0.0.1:8091"
+  llm_model: "qwen4-35b-a3b"
+  llm_host: "127.0.0.1"
+  llm_port: 8091
+  llm_ctx: 32768
+  llm_startup_timeout_seconds: 300
+  llm_stop_when_done: true
+  llm_model_path: "/models/llm/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf"
+  llm_mmproj_path: "/models/llm/Qwen4-35B-A3B-GGUF/mmproj-Qwen4-35B-A3B-Q8_0.gguf"
+  # Command template used by managed mode. Placeholders: {port}, {ctx},
+  # {model}, {mmproj}, {alias}. Swap docker for a host llama-server path if
+  # preferred. The container shares the host /models/llm tree read-only.
+  llm_command:
+    - docker
+    - run
+    - --rm
+    - --gpus
+    - all
+    - -p
+    - "127.0.0.1:{port}:{port}"
+    - -v
+    - "/models/llm:/models/llm:ro"
+    - "ghcr.io/ggml-org/llama.cpp:server-cuda"
+    - --model
+    - "{model}"
+    - --mmproj
+    - "{mmproj}"
+    - --alias
+    - "{alias}"
+    - --host
+    - "0.0.0.0"
+    - --port
+    - "{port}"
+    - --ctx-size
+    - "{ctx}"
+    - --n-gpu-layers
+    - "999"
+    - --flash-attn
+    - "on"
+    - --jinja
   chain_prefix: "story"
   model_file: "minimax_h3_fl2va_pruned_fp8_scaled.safetensors"
   clip_file: "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors"

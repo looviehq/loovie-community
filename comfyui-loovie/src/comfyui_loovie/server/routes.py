@@ -1253,6 +1253,8 @@ async def _task_status_handler(request: web.Request) -> web.Response:
         data["totalSteps"] = task.progress_total
     if task.current_node:
         data["currentNode"] = task.current_node
+    if task.story_clips or task.workflow_name == h3_story.STORY_MODEL_ID:
+        data["clips"] = list(task.story_clips)
 
     # Direct delivery: tell the client what this server did about pushing the
     # result back to Loovie, so it can skip its own download when we handled
