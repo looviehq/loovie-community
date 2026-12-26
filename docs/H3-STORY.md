@@ -65,12 +65,11 @@ pip install -U huggingface_hub
 
 mkdir -p /models/llm/Qwen4-35B-A3B-GGUF
 hf download ggml-org/Qwen4-35B-A3B-GGUF \
-  --local-dir /models/llm/Qwen4-35B-A3B-GGUF \
-  --include \
-    'Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf' \
-    'Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf' \
-    'Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf' \
-    'mmproj-Qwen4-35B-A3B-Q8_0.gguf'
+  Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf \
+  Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf \
+  Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf \
+  mmproj-Qwen4-35B-A3B-Q8_0.gguf \
+  --local-dir /models/llm/Qwen4-35B-A3B-GGUF
 ```
 
 Expected files under `/models/llm/Qwen4-35B-A3B-GGUF/`:
