@@ -57,6 +57,7 @@ models:
       - ltx-2.5
       - pika-flex
       - hyperflow-h3-flash
+      - singularity-v3
       - longcat-avatar-1.6
     music:
       - yue2
@@ -428,6 +429,16 @@ workflows:
   hyperflow-h3-flash-ref2v-hq:
     file: "workflows/hyperflow-h3-flash-ref2v-hq.json"
     description: "HyperFlow H3 Flash, 8-step reference-to-video (HQ)."
+    max_wait_seconds: 1800
+
+  singularity-v3-t2v-turbo-fusion:
+    file: "workflows/singularity-v3-t2v-turbo-fusion.json"
+    description: "Singularity V3 x 10ErosMax, TurboFusion 8-step text-to-video."
+    max_wait_seconds: 1800
+
+  singularity-v3-ref2v-turbo-fusion:
+    file: "workflows/singularity-v3-ref2v-turbo-fusion.json"
+    description: "Singularity V3 x 10ErosMax, TurboFusion 8-step reference-to-video."
     max_wait_seconds: 1800
 
   longcat-avatar-1-6-distilled:

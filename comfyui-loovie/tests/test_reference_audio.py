@@ -47,6 +47,7 @@ H3_REF2V_WORKFLOWS = [
     "hyperflow-h3-flash-ref2v-fast",
     "hyperflow-h3-flash-ref2v-flash",
     "hyperflow-h3-flash-ref2v-hq",
+    "singularity-v3-ref2v-turbo-fusion",
 ]
 
 ALL_WORKFLOWS = [
@@ -72,9 +73,11 @@ def test_h3_models_advertise_three_reference_audio_clips() -> None:
     """The adapter now consumes audio, so the capability may be advertised."""
     pika = _video("pika-flex")
     hyperflow = _video("hyperflow-h3-flash")
+    singularity = _video("singularity-v3")
 
     assert pika.max_reference_audios == 3
     assert hyperflow.max_reference_audios == 3
+    assert singularity.max_reference_audios == 3
 
 
 def test_manifest_reports_the_audio_budget_to_the_app() -> None:
@@ -83,6 +86,7 @@ def test_manifest_reports_the_audio_budget_to_the_app() -> None:
 
     assert videos["pika-flex"]["maxReferenceAudios"] == 3
     assert videos["hyperflow-h3-flash"]["maxReferenceAudios"] == 3
+    assert videos["singularity-v3"]["maxReferenceAudios"] == 3
     # LTX's ref2v graph has no audio-conditioning input, so it stays 0.
     assert videos["ltx-2.5"]["maxReferenceAudios"] == 0
 

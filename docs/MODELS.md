@@ -25,6 +25,7 @@ follow carry the detail and the links.
 | CodecOPSD H3 Ref2VA (LoRA) | video (accelerator) | CodecOPSD research licence + MiniMax H3 Community License | no | **Code is research-only**; commercial use needs a licence from the CodecOPSD authors. The LoRA is an H3 derivative, so the territory limits apply too. |
 | LongCat Video Avatar 1.6 | video | MIT (weights) | no | Permissive; keep the notice. |
 | HyperFlow H3 Flash | video | MiniMax H3 Community License | no | Same territory and commercial conditions as H3. |
+| Singularity V3 × 10ErosMax | video | MiniMax H3 Community License | no | Same territory and commercial conditions as H3; merge of two H3 community checkpoints. |
 | Gemma-3 12B encoder (LTX-2.3) | video (encoder) | Google Gemma Terms of Use | yes | Gemma acceptable-use policy applies. |
 | RealESRGAN x2plus | video (upscaler) | BSD-3-Clause | no | Permissive. |
 | Stable Audio 3 Small SFX | sfx | Stability AI community licence | no | Check the current Stability terms for your revenue band. |
@@ -398,6 +399,33 @@ The downloader skips files that are already present, so it is safe to re-run aft
   the repo's Docker/quickstart pin is now `v0.46.4`, which covers both H3
   families (0.45.0 is the floor for MiniMax H3 Image) and Pruna's Qwen DWD
   nodes (0.46 floor).
+
+### Singularity V3 × 10ErosMax (MiniMax H3 PRISM merge)
+
+- **Purpose:** a community merge of DataifyResearch's
+  `Minimax-h3_Singularity_V3` and TenStrip's `10Eros-Max` H3 ref2va
+  checkpoints, baked with LightX2V TurboFusion 8-step. It ships as a
+  single INT8 convrot diffusion model with no adapter to stack.
+- **HuggingFace:** [`OliviaRossi/Minimax-H3-SingularityV3-x-10ErosMax-Ref2VA`](https://huggingface.co/OliviaRossi/Minimax-H3-SingularityV3-x-10ErosMax-Ref2VA)
+  and `Comfy-Org/MiniMax-H3` for the shared text encoder and VAEs.
+- **Licence:** MiniMax H3 Community License. It inherits the same territory
+  limits (not EU/UK/South Korea/US without authorization) and commercial
+  conditions as H3; check the upstream model card before use.
+- **Files:** `Minimax-h3_SingularityV3_x_10ErosMaxRaw_ref2va_TurboFusion8s_pruned_int8_convrot.safetensors`
+  (~21 GB), plus the shared `qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors`,
+  `minimax_h3_video_vae_fp16.safetensors` and
+  `minimax_h3_audio_vae_fp32.safetensors` from `Comfy-Org/MiniMax-H3`.
+- **Modes:** t2v and ref2v (up to 9 images, 3 videos, 3 audio clips). 384p /
+  480p / 540p / 768p, 5–15 s, 24 fps, `17n + 5` frames, with audio.
+- **Recipe:** one `turbo-fusion` variant: 8 steps, `euler`, simple scheduler,
+  video/audio shift 12/3, no extra LoRA. Do not stack Pika Flex or other
+  Turbo LoRAs on top; TurboFusion is already baked in.
+- **Planning VRAM:** 24 GB minimum, 32 GB recommended.
+- **Download:** `LOOVIE_KIND=videos LOOVIE_MODELS=singularity-v3 bash docker/download_models.sh`
+  fetches the INT8 merge and the shared H3 encoder/VAEs.
+- **ComfyUI:** core H3 nodes (0.43.0+), no extra custom-node pack. The shipped
+  `singularity-v3-{t2v,ref2v}-turbo-fusion.json` graphs use the same
+  `Loovie*` nodes as the Pika H3 workflows.
 
 ### Gemma-3 12B text encoder (fp8 scaled)
 

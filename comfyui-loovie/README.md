@@ -50,6 +50,7 @@ Workflows shipped (one JSON per file under `workflows/`):
 | Video | `ltx25-motion-fast` | follow a reference clip from a start frame |
 | Video | `ltx25-upscale-fast` | 2× latent upscale plus a short refine pass |
 | Video | `hyperflow-h3-flash-{t2v,i2v,fl2v,ref2v}-{fast,flash,hq}` | HyperFlow H3 Flash (needs ComfyUI-GGUF) |
+| Video | `singularity-v3-{t2v,ref2v}-turbo-fusion` | Singularity V3 × 10ErosMax H3 merge with baked TurboFusion 8-step |
 | Video | `pika-flex-ref2v-codecopsd{,-extra,-video}` | Pika H3 Flex reference-to-video with CodecOPSD token pruning (needs ComfyUI-CodecOPSD) |
 | Video | `longcat-avatar-1-6-distilled` | LongCat Video Avatar 1.6 audio-driven talking video (needs ComfyUI-LongCat-Avatar) |
 
@@ -153,6 +154,7 @@ the exact files that are still missing.
 | `minimax-h3-image-*` | MiniMax H3 Image INT8 DiT + image VAE, Qwen3-VL-32B H3 text encoder |
 | `p-image-oss-*-int8` | P-Image-OSS INT8 DiT + text encoder + VAE |
 | `qwen-image-2-1-*-dwd` | Qwen-Image 2.1 Turbo + Qwen3-VL-8B + Qwen VAE (editing), plus the DWD head in `models/dwd/` |
+| `singularity-v3-*-turbo-fusion` | Singularity V3 × 10ErosMax INT8 TurboFusion merge, Qwen3-VL-32B H3 text encoder, video + audio VAE |
 | `pika-flex-ref2v-codecopsd*` | INT8 convrot Ref2VA + CodecOPSD LoRA; Extra also TAEH3 (`vae_approx/`) and Sol-H3-VAE (`vae/`) |
 | `longcat-avatar-1-6-distilled` | LongCat Avatar INT8 transformer + DMD/OPSD LoRAs + Whisper encoder, UMT5 and Wan 2.1 VAE |
 | `ace-music-flash-cover-audio` | ACE Music v1 Flash checkpoint + SheetSage2 encoder (`audio_encoders/sheetsage2_bf16.safetensors`) |
