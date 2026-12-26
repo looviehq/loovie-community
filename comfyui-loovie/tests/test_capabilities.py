@@ -433,6 +433,7 @@ def test_repo_config_advertises_the_shipped_models() -> None:
         "ltx-2.5",
         "pika-flex",
         "hyperflow-h3-flash",
+        "singularity-v3",
         "longcat-avatar-1.6",
     ]
     assert [m["id"] for m in manifest["models"]["music"]] == ["yue2", "ace-music-flash"]

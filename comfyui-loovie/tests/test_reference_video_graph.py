@@ -38,6 +38,7 @@ H3_REF2V_WORKFLOWS = [
     "hyperflow-h3-flash-ref2v-fast",
     "hyperflow-h3-flash-ref2v-flash",
     "hyperflow-h3-flash-ref2v-hq",
+    "singularity-v3-ref2v-turbo-fusion",
 ]
 
 ALL_WORKFLOWS = [
@@ -53,6 +54,7 @@ def test_h3_models_advertise_three_reference_videos() -> None:
     models = {m.id: m for m in available_models({}, ALL_WORKFLOWS)}
     assert models["pika-flex"].max_reference_videos == 3
     assert models["hyperflow-h3-flash"].max_reference_videos == 3
+    assert models["singularity-v3"].max_reference_videos == 3
     assert models["ltx-2.5"].max_reference_videos == 0
 
 
@@ -61,6 +63,7 @@ def test_manifest_reports_the_video_budget_to_the_app() -> None:
     videos = {m["id"]: m for m in manifest["models"]["ss_videos"]}
     assert videos["pika-flex"]["maxReferenceVideos"] == 3
     assert videos["hyperflow-h3-flash"]["maxReferenceVideos"] == 3
+    assert videos["singularity-v3"]["maxReferenceVideos"] == 3
     assert videos["ltx-2.5"]["maxReferenceVideos"] == 0
 
 

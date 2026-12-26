@@ -519,6 +519,55 @@ def _hyperflow_flash() -> ModelSpec:
     )
 
 
+def _singularity_v3() -> ModelSpec:
+    """MiniMax H3 PRISM merge with LightX2V TurboFusion 8-step baked in."""
+
+    model_id = "singularity-v3"
+    workflows = {
+        ("t2v", "turbo-fusion"): "singularity-v3-t2v-turbo-fusion",
+        ("ref2v", "turbo-fusion"): "singularity-v3-ref2v-turbo-fusion",
+    }
+    return ModelSpec(
+        id=model_id,
+        modality="video",
+        label="Singularity V3",
+        description=(
+            "MiniMax H3 PRISM merge of Singularity V3 and 10Eros Max, with "
+            "TurboFusion 8-step baked in. Native audio and reference-to-video."
+        ),
+        capabilities=("t2v", "ref2v"),
+        variants=(
+            VariantSpec(
+                "turbo-fusion",
+                "TurboFusion 8s",
+                "8-step Euler recipe baked on the Singularity V3 x 10Eros Max "
+                "INT8 merge; no extra LoRA.",
+                default=True,
+            ),
+        ),
+        workflows=workflows,
+        resolutions=("384p", "480p", "540p", "768p"),
+        aspect_ratios=("auto", "16:9", "9:16", "1:1", "4:3", "3:4"),
+        durations=tuple(range(5, 16)),
+        reference_count=1,
+        max_reference_images=9,
+        references_exclude_frames=True,
+        max_reference_audios=3,
+        max_reference_videos=3,
+        audio=AUDIO_ALWAYS,
+        frame_step=17,
+        frame_offset=5,
+        # H3 ref2va: numbered `<Picture N>` references and `<d>` dialogue.
+        reference_dialect="minimax-h3",
+        dialogue_syntax="h3",
+        vram_gb=24,
+        recommended_vram_gb=32,
+        residency_group="h3-singularity",
+        legacy_variants={"fast": "turbo-fusion", "pro": "turbo-fusion"},
+        min_comfyui="0.43.0",
+    )
+
+
 CATALOG: tuple[ModelSpec, ...] = (
     # ── images ─────────────────────────────────────────────────────────────
     ModelSpec(
@@ -865,6 +914,7 @@ CATALOG: tuple[ModelSpec, ...] = (
     _ltx25(),
     _pika(),
     _hyperflow_flash(),
+    _singularity_v3(),
     ModelSpec(
         id="longcat-avatar-1.6",
         modality="video",

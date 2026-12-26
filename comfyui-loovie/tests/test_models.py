@@ -34,11 +34,17 @@ HYPERFLOW_WORKFLOWS = [
     for variant in ("fast", "flash", "hq")
 ]
 
+SINGULARITY_WORKFLOWS = [
+    "singularity-v3-t2v-turbo-fusion",
+    "singularity-v3-ref2v-turbo-fusion",
+]
+
 # Every video model in the catalogue, one workflow each, for the invariants
 # that have to hold across the whole set rather than on one row.
 ALL_VIDEO_WORKFLOWS = [
     *HYPERFLOW_WORKFLOWS,
     *H3_WORKFLOWS,
+    *SINGULARITY_WORKFLOWS,
     "pika-flex-t2v-hd",
     "ltx23-t2v-fast",
     "ltx25-t2v-fast",
@@ -54,7 +60,7 @@ def test_h3_models_declare_the_h3_prompt_vocabulary() -> None:
     """
 
     models = available_models({}, ALL_VIDEO_WORKFLOWS)
-    for model_id in ("hyperflow-h3-flash", "pika-flex"):
+    for model_id in ("hyperflow-h3-flash", "pika-flex", "singularity-v3"):
         spec = next(m for m in models if m.id == model_id)
         assert spec.reference_dialect == "minimax-h3", model_id
         assert spec.dialogue_syntax == "h3", model_id
@@ -119,6 +125,81 @@ def test_hyperflow_flash_partial_install_narrows_modes() -> None:
     spec = next(m for m in models if m.id == "hyperflow-h3-flash")
     assert spec.capabilities == ("t2v",)
     assert [v.id for v in spec.variants] == ["flash"]
+
+
+def test_singularity_v3_offers_t2v_and_ref2v_with_turbofusion() -> None:
+    models = available_models({}, SINGULARITY_WORKFLOWS)
+    spec = next(m for m in models if m.id == "singularity-v3")
+    assert spec.capabilities == ("t2v", "ref2v")
+    assert [v.id for v in spec.variants] == ["turbo-fusion"]
+    assert find_variant(spec, None).id == "turbo-fusion"
+    assert find_variant(spec, "fast").id == "turbo-fusion"
+    assert find_variant(spec, "pro").id == "turbo-fusion"
+    assert spec.workflows[("t2v", "turbo-fusion")] == "singularity-v3-t2v-turbo-fusion"
+    assert spec.workflows[("ref2v", "turbo-fusion")] == "singularity-v3-ref2v-turbo-fusion"
+    assert spec.max_reference_images == 9
+    assert spec.max_reference_audios == 3
+    assert spec.max_reference_videos == 3
+    assert spec.references_exclude_frames is True
+    assert spec.audio == "always"
+    assert spec.frame_step == 17
+    assert spec.frame_offset == 5
+    assert spec.residency_group == "h3-singularity"
+
+
+def test_singularity_v3_partial_install_narrows_modes() -> None:
+    models = available_models({}, ["singularity-v3-ref2v-turbo-fusion"])
+    spec = next(m for m in models if m.id == "singularity-v3")
+    assert spec.capabilities == ("ref2v",)
+    assert [v.id for v in spec.variants] == ["turbo-fusion"]
+
+
+def test_singularity_v3_routing_and_reference_validation() -> None:
+    models = available_models({}, SINGULARITY_WORKFLOWS)
+    spec, variant, workflow = resolve_workflow(
+        models,
+        model_id="singularity-v3",
+        mode="ref2v",
+        variant_id=None,
+        default_model_id="ltx-2.3",
+    )
+    assert spec.id == "singularity-v3"
+    assert variant.id == "turbo-fusion"
+    assert workflow == "singularity-v3-ref2v-turbo-fusion"
+
+    assert (
+        validate_request_values(
+            spec,
+            variant,
+            mode="ref2v",
+            resolution="480p",
+            duration=5,
+            reference_count=0,
+        )
+        == "REFERENCES_REQUIRED"
+    )
+    assert (
+        validate_request_values(
+            spec,
+            variant,
+            mode="ref2v",
+            resolution="480p",
+            duration=5,
+            reference_count=2,
+            reference_audio_count=1,
+        )
+        is None
+    )
+    assert (
+        validate_request_values(
+            spec,
+            variant,
+            mode="t2v",
+            resolution="480p",
+            duration=5,
+        )
+        is None
+    )
 
 
 def _models(config=None):
