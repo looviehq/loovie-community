@@ -70,7 +70,7 @@ class FakeBYO:
                 return httpx.Response(429, json=self.capabilities_error)
             return httpx.Response(200, json=self.capabilities)
 
-        for kind in ("images", "videos", "music", "sfx", "speech"):
+        for kind in ("images", "videos", "music", "sfx", "speech", "stories"):
             if path == f"/{kind}/create":
                 if self.create_error is not None:
                     return httpx.Response(400, json=self.create_error)

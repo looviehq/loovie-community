@@ -75,6 +75,48 @@ models:
   switch_policy: auto
   report_hardware: true
 
+# Optional long-form H3 Motion Context Story adapter.
+# Requires the external ComfyUI-H3-Motion-Context custom node (not vendored;
+# GPL-3.0) and an OpenAI-compatible story LLM (Qwen4 35B recommended).
+# Set enabled: false when the custom node or LLM server is not installed.
+h3_story:
+  enabled: true
+  # LLM endpoint for Nexus's Story writer. Leave empty to use whatever is
+  # already configured in Nexus's Enhancer preferences.
+  llm_url: "http://127.0.0.1:8008"
+  llm_model: "qwen4-35b-a3b-heretic-v3"
+  chain_prefix: "story"
+  model_file: "minimax_h3_fl2va_pruned_fp8_scaled.safetensors"
+  clip_file: "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors"
+  vae_file: "minimax_h3_video_vae_fp16.safetensors"
+  audio_vae_file: "minimax_h3_audio_vae_fp32.safetensors"
+  frames: 124
+  context_length: 22
+  low_res_refine: false
+  lr_start_noise: 63.0
+  lr_refine_steps: 4
+  min_duration_seconds: 5
+  max_duration_seconds: 120
+  max_clips: 40
+  max_wait_seconds: 7200
+  poll_interval_seconds: 3
+  variants:
+    official:
+      label: "Official"
+      description: "Pika H3 Flex official 6-step adapter; best quality."
+      lora_file: "pika_h3_flex_fl2va_comfy_bf16.safetensors"
+      steps: 6
+      shift_video: 12.0
+      shift_audio: 3.0
+    turbo:
+      label: "Turbo"
+      description: "Pika H3 Flex Turbo 4-step adapter; faster draft quality."
+      lora_file: "pika_h3_flex_turbo_4step_fl2va.safetensors"
+      steps: 4
+      shift_video: 6.0
+      shift_audio: 3.0
+      draft: true
+
 # How often the monitor thread polls /history when the WebSocket fallback path
 # is in use.
 poll_interval_seconds: 2

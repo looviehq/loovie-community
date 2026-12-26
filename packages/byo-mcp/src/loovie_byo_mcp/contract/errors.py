@@ -92,6 +92,7 @@ _FAIL_CODE_HINTS: Mapping[str, str] = {
     "COVER_AUDIO_REQUIRED": "audio_url must be a valid public http(s) URL.",
     "COVER_AUDIO_TOO_LONG": "audio_url is longer than the server accepts.",
     "COVER_SOURCE_CONFLICT": "Send either audio_url or score for a cover, not both.",
+    "STORY_ERROR": "A story clip or the final movie failed. Check failMsg and the BYO server logs.",
 }
 
 

@@ -21,6 +21,7 @@ import base64
 import json
 import logging
 import os
+import random
 import threading
 import time
 import uuid
@@ -31,6 +32,7 @@ from aiohttp import web
 from aiohttp.multipart import BodyPartReader
 from server import PromptServer
 
+from .. import h3_story
 from ..capabilities import build_capabilities_manifest
 from ..helpers.aspect_ratio import (
     closest_image_ratio,
@@ -1267,7 +1269,7 @@ async def _task_status_handler(request: web.Request) -> web.Response:
         data["delivery"] = delivery
 
     if task.state == TaskState.SUCCESS and task.result_url:
-        data["resultJson"] = json.dumps({"resultUrls": [task.result_url]})
+        data["resultJson"] = task.result_json or json.dumps({"resultUrls": [task.result_url]})
         if task.completed_at is not None:
             data["totalSeconds"] = round(task.completed_at - task.created_at, 1)
     elif task.state == TaskState.FAILED:
@@ -1526,6 +1528,179 @@ async def get_speech_status(request: web.Request) -> web.Response:
     return await _task_status_handler(request)
 
 
+@PromptServer.instance.routes.post("/stories/create")
+async def create_story(request: web.Request) -> web.Response:
+    """Start a long-form H3 Motion Context Story task (optional extension)."""
+    auth_error = _check_auth(request)
+    if auth_error:
+        return auth_error
+    try:
+        body = await request.json()
+    except (json.JSONDecodeError, ValueError):
+        return web.json_response({"code": 400, "msg": "Invalid JSON body"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"code": 400, "msg": "Invalid JSON body"}, status=400)
+
+    wf_manager = WorkflowManager.get_instance()
+    settings = h3_story.story_settings(wf_manager.config)
+    if not settings["enabled"]:
+        return web.json_response(
+            {
+                "code": 400,
+                "msg": "H3 Motion Context Story is not enabled on this server.",
+                "fail_code": "MODEL_NOT_ENABLED",
+            },
+            status=400,
+        )
+
+    idea = str(body.get("prompt") or body.get("idea") or "").strip()
+    if not idea:
+        return web.json_response({"code": 400, "msg": "prompt is required"}, status=400)
+    if len(idea) > h3_story.STORY_PROMPT_CHAR_LIMIT:
+        return web.json_response(
+            {
+                "code": 400,
+                "msg": f"prompt exceeds {h3_story.STORY_PROMPT_CHAR_LIMIT} characters",
+                "fail_code": "PROMPT_TOO_LONG",
+            },
+            status=400,
+        )
+
+    descriptor = h3_story.story_model_descriptor(wf_manager.config)
+    model = str(body.get("model") or h3_story.STORY_MODEL_ID).strip()
+    if model != h3_story.STORY_MODEL_ID:
+        return web.json_response(
+            {
+                "code": 400,
+                "msg": f"Unknown story model: {model}",
+                "fail_code": "MODEL_NOT_ENABLED",
+            },
+            status=400,
+        )
+    mode = str(body.get("mode") or "t2v").strip()
+    if mode not in descriptor["capabilities"]:
+        return web.json_response(
+            {
+                "code": 400,
+                "msg": f"Mode {mode!r} is not supported for story generation",
+                "fail_code": "MODE_UNSUPPORTED",
+            },
+            status=400,
+        )
+
+    variant_id = str(body.get("variant") or settings["default_variant"]).strip()
+    if variant_id not in settings["variants"]:
+        return web.json_response(
+            {
+                "code": 400,
+                "msg": f"Unknown story variant: {variant_id}",
+                "fail_code": "VARIANT_UNSUPPORTED",
+            },
+            status=400,
+        )
+
+    resolution = str(body.get("resolution") or h3_story.STORY_RESOLUTIONS[0]).strip()
+    if resolution not in descriptor["resolution"]:
+        return web.json_response(
+            {
+                "code": 400,
+                "msg": f"Resolution {resolution!r} is not supported for story generation",
+                "fail_code": "RESOLUTION_UNSUPPORTED",
+            },
+            status=400,
+        )
+    aspect_ratio = str(body.get("aspect_ratio") or "16:9").strip()
+    if aspect_ratio not in descriptor["aspectRatios"]:
+        return web.json_response(
+            {
+                "code": 400,
+                "msg": f"Aspect ratio {aspect_ratio!r} is not supported for story generation",
+                "fail_code": "ASPECT_RATIO_UNSUPPORTED",
+            },
+            status=400,
+        )
+
+    raw_duration = body.get("duration", 15)
+    try:
+        duration = int(raw_duration)
+    except (TypeError, ValueError):
+        return web.json_response(
+            {"code": 400, "msg": "duration must be an integer number of seconds"},
+            status=400,
+        )
+    if duration < settings["min_duration_seconds"] or duration > settings["max_duration_seconds"]:
+        return web.json_response(
+            {
+                "code": 400,
+                "msg": (
+                    f"duration must be between {settings['min_duration_seconds']} and "
+                    f"{settings['max_duration_seconds']} seconds"
+                ),
+                "fail_code": "DURATION_UNSUPPORTED",
+            },
+            status=400,
+        )
+
+    raw_seed = body.get("seed", -1)
+    try:
+        seed = int(raw_seed)
+    except (TypeError, ValueError):
+        seed = -1
+    if seed < 0:
+        seed = random.randint(0, 2**31 - 1)
+
+    clips_total = h3_story.clips_for_duration(
+        duration,
+        int(settings["frames"]),
+        int(settings["context_length"]),
+        int(settings["max_clips"]),
+    )
+    comfy_url = str(settings["comfy_api_url"] or wf_manager.comfy_api_url).rstrip("/")
+    output_base_url = _resolve_output_base_url(request)
+    store = TaskStore.get_instance()
+    task = store.create_task(
+        prompt=idea,
+        aspect_ratio=aspect_ratio,
+        workflow_name=h3_story.STORY_MODEL_ID,
+    )
+    chain = f"{settings['chain_prefix']}_{task.task_id}"
+    store.update_task(
+        task.task_id,
+        state=TaskState.PROCESSING,
+        progress=0,
+        progress_step=0,
+        progress_total=clips_total,
+        current_node="starting story",
+    )
+    logger.info(
+        "Create story task: task_id=%s duration=%ds clips=%d variant=%s aspect=%s",
+        task.task_id,
+        duration,
+        clips_total,
+        variant_id,
+        aspect_ratio,
+    )
+    h3_story.start_story_task(
+        task.task_id,
+        settings,
+        chain=chain,
+        idea=idea,
+        clips_total=clips_total,
+        variant_id=variant_id,
+        aspect_ratio=aspect_ratio,
+        resolution=resolution,
+        seed=seed,
+        comfy_url=comfy_url,
+        output_base_url=output_base_url,
+    )
+    return web.json_response({"code": 200, "data": {"taskId": task.task_id}})
+
+
+@PromptServer.instance.routes.get("/stories/status")
+async def get_story_status(request: web.Request) -> web.Response:
+    return await _task_status_handler(request)
+
+
 @PromptServer.instance.routes.post("/loovie/upload")
 async def upload_reference(request: web.Request) -> web.Response:
     """Stage a reference file in ComfyUI's input directory.
@@ -1638,6 +1813,7 @@ logger.info(
     "POST /music/create, GET /music/status, "
     "POST /sfx/create, GET /sfx/status, "
     "POST /speech/create, GET /speech/status, "
+    "POST /stories/create, GET /stories/status, "
     "POST /loovie/upload, "
     "GET /loovie/health, GET /loovie/capabilities"
 )

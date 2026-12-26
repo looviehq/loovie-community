@@ -8,6 +8,7 @@ from loovie_byo_mcp.contract.models import (
     MusicCreateRequest,
     SfxCreateRequest,
     SpeechCreateRequest,
+    StoryCreateRequest,
     VideoCreateRequest,
 )
 from loovie_byo_mcp.validation import (
@@ -16,6 +17,7 @@ from loovie_byo_mcp.validation import (
     validate_music,
     validate_sfx,
     validate_speech,
+    validate_story,
     validate_video,
 )
 from tests.fixtures import all_capabilities
@@ -540,5 +542,51 @@ def test_speech_reference_audio_must_be_http(caps: Capabilities) -> None:
         "REFERENCES_UNSUPPORTED",
         validate_speech,
         SpeechCreateRequest(prompt="hello", reference_audio_urls=["file:///etc/passwd"]),
+        caps,
+    )
+
+
+# --- story -----------------------------------------------------------------
+
+
+def test_story_happy_path(caps: Capabilities) -> None:
+    model = validate_story(
+        StoryCreateRequest(
+            prompt="a fox crosses a frozen stream",
+            duration=60,
+            aspect_ratio="16:9",
+            variant="official",
+        ),
+        caps,
+    )
+    assert model.id == "h3-motion-story"
+
+
+def test_story_duration_limits(caps: Capabilities) -> None:
+    expect(
+        "DURATION_UNSUPPORTED",
+        validate_story,
+        StoryCreateRequest(prompt="x", duration=121),
+        caps,
+    )
+    expect(
+        "DURATION_UNSUPPORTED",
+        validate_story,
+        StoryCreateRequest(prompt="x", duration=4),
+        caps,
+    )
+
+
+def test_story_rejects_unknown_variant_and_resolution(caps: Capabilities) -> None:
+    expect(
+        "VARIANT_UNSUPPORTED",
+        validate_story,
+        StoryCreateRequest(prompt="x", variant="hd"),
+        caps,
+    )
+    expect(
+        "RESOLUTION_UNSUPPORTED",
+        validate_story,
+        StoryCreateRequest(prompt="x", resolution="1080p"),
         caps,
     )

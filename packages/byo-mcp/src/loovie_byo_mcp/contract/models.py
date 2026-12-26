@@ -138,12 +138,30 @@ class SpeechModel(ContractModel):
     prompt_char_limit: int | None = None
 
 
+class StoryModel(ContractModel):
+    id: str
+    label: str = ""
+    description: str | None = None
+    default: bool = False
+    recommended: bool = False
+    vram_gb: float | None = None
+    recommended_vram_gb: float | None = None
+    capabilities: list[str] = Field(default_factory=list)
+    resolution: list[str] = Field(default_factory=list)
+    aspect_ratios: list[str] = Field(default_factory=list)
+    variants: list[ModelVariant] = Field(default_factory=list)
+    max_duration_seconds: int | None = None
+    min_duration_seconds: int | None = None
+    prompt_char_limit: int | None = None
+
+
 class ModelGroups(ContractModel):
     images: list[ImageModel] = Field(default_factory=list)
     ss_videos: list[VideoModel] = Field(default_factory=list, alias="ss_videos")
     music: list[MusicModel] = Field(default_factory=list)
     sfx: list[SfxModel] = Field(default_factory=list)
     speech: list[SpeechModel] = Field(default_factory=list)
+    stories: list[StoryModel] = Field(default_factory=list)
 
 
 class Delivery(ContractModel):
@@ -281,5 +299,16 @@ class SpeechCreateRequest(CreateRequest):
     model: str | None = None
     mode: str | None = None
     variant: str | None = None
+    duration: int | None = None
+    seed: int = -1
+
+
+class StoryCreateRequest(CreateRequest):
+    prompt: str
+    model: str | None = None
+    mode: str | None = None
+    variant: str | None = None
+    aspect_ratio: str | None = None
+    resolution: str | None = None
     duration: int | None = None
     seed: int = -1

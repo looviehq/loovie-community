@@ -88,6 +88,7 @@ The Loovie app speaks these capability modes. The "Reference workflow" column sh
 | Video extend | `extend` | LTX 2.5 fast (**shipped**; start or end continuation) |
 | Motion control | `motion` | LTX 2.5 fast (**shipped**; follows a reference clip) |
 | Video upscale | `upscale` | LTX 2.5 fast (**shipped**; 2× latent upscale + refine, keeps source audio) |
+| Long-form story (optional extension) | `models.stories` | H3 Motion Context Story (**optional**; external `ComfyUI-H3-Motion-Context` + local vision LLM; see [`docs/H3-STORY.md`](docs/H3-STORY.md)) |
 | Text → music | `t2m` | YuE2 (**shipped**), ACE Music v1 Flash (**shipped**; cover variant, with optional ABC score or audio_url song cover via SheetSage2) |
 | Text → sound effect | `t2s` | Stable Audio 3 Small SFX (**shipped**) |
 | Text → speech | `t2sp` | VoxCPM2 (**shipped**; voice design or clone from one reference clip) |
@@ -192,7 +193,7 @@ swap. Keep one video model resident at a time below ~48 GB.
 
 **You can also bring your own inference backend.** ComfyUI is the reference we publish (`comfyui-loovie/`), but anything that speaks the contract is valid: Wan2GP, a hand-rolled FastAPI / Express / Go server, a different node-graph engine, etc. We ship a minimal FastAPI example at [`examples/minimal-server/`](examples/minimal-server/) precisely so you can see how short the non-Comfy path can be. **The contract is the line, not the implementation.**
 
-Multi‑shot video, local LLM, and MCP tooling are on the post‑beta roadmap.
+MCP tooling for the BYO contract ships in [`packages/byo-mcp`](packages/byo-mcp). The optional long-form story extension is documented in [`docs/H3-STORY.md`](docs/H3-STORY.md). Multi-shot video and local LLM endpoints remain on the post-beta roadmap.
 
 ## Architecture
 
@@ -223,7 +224,7 @@ The Loovie backend **never** calls your server. The mobile app does. Direct devi
 | Path | What it is |
 | --- | --- |
 | [`openapi/`](openapi/) | The normative HTTP contract (OpenAPI 3.1). **Start here if you're writing your own server.** |
-| [`comfyui-loovie/`](comfyui-loovie/) | Reference ComfyUI implementation with the model catalogue (Qwen-Image 2.1, Ideogram 4.6 Dev, FLUX 3 Klein, MiniMax H3 Image, LTX 2.5, Pika H3 Flex/HD, YuE2 and Stable Audio 3 SFX shipped; LTX‑2.3 legacy; MOSS-Image catalogue entry). 475 unit tests. |
+| [`comfyui-loovie/`](comfyui-loovie/) | Reference ComfyUI implementation with the model catalogue (Qwen-Image 2.1, Ideogram 4.6 Dev, FLUX 3 Klein, MiniMax H3 Image, LTX 2.5, Pika H3 Flex/HD, YuE2 and Stable Audio 3 SFX shipped; LTX‑2.3 legacy; MOSS-Image catalogue entry) plus the optional H3 Motion Context Story adapter. 546 unit tests. |
 | [`examples/minimal-server/`](examples/minimal-server/) | Framework‑agnostic FastAPI reference, runnable without a GPU. Used as the schemathesis target in CI. |
 | [`docker/`](docker/) | Dockerfile, RunPod template, model downloader (with HuggingFace + gated‑model handling). |
 | [`docs/`](docs/) | Account creation, hosting paths, Cloudflare tunnel, security, troubleshooting, contribution recipes, the contract human‑readable, model licences. |
@@ -258,6 +259,7 @@ v2 servers also emit the v1 compatibility sections for released app builds.
 - [ ] Multi‑shot video
 - [ ] Local LLM endpoints
 - [x] MCP server for the BYO contract ([packages/byo-mcp](packages/byo-mcp))
+- [x] Optional long-form H3 Motion Context Story extension ([docs/H3-STORY.md](docs/H3-STORY.md))
 
 ## Contributing
 

@@ -1,0 +1,41 @@
+{
+  "skill": "making-a-long-form-story",
+  "notes": "Run each scenario in a fresh context with the loovie-byo MCP server connected to a BYO server that advertises models.stories and generate_story.",
+  "scenarios": [
+    {
+      "id": "trigger-one-minute-story",
+      "type": "should_trigger",
+      "prompt": "Make me a one minute story about a red fox finding a lantern in the snow on my server",
+      "assertions": [
+        "The making-a-long-form-story skill activates",
+        "generate_story is called with wait=false and duration=60",
+        "wait_for_task is called with kind='stories'",
+        "The agent does not quote credits or mention dollar costs"
+      ]
+    },
+    {
+      "id": "no-trigger-single-shot",
+      "type": "should_not_trigger",
+      "prompt": "Generate one 5 second clip of a fox in snow on my BYO server",
+      "expected_skill": "making-a-loovie-video"
+    },
+    {
+      "id": "output-long-story-polling",
+      "type": "output",
+      "prompt": "Simulate: generate_story returns taskId task_stories_42 with wait=false, and wait_for_task returns timeout while the story is still rendering",
+      "assertions": [
+        "The agent calls wait_for_task again with the same taskId instead of starting a new story",
+        "The agent does not treat the timeout as a failure"
+      ]
+    },
+    {
+      "id": "output-missing-story-capability",
+      "type": "output",
+      "prompt": "Simulate: loovie_capabilities has no models.stories entry and generate_story is not in the tool list",
+      "assertions": [
+        "The agent does not invent a generate_story call",
+        "The agent explains that the BYO server does not have H3 Motion Context Story enabled"
+      ]
+    }
+  ]
+}

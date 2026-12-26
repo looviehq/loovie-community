@@ -40,6 +40,7 @@ class TaskRecord:
     state: TaskState = TaskState.PENDING
     comfy_prompt_id: str | None = None
     result_url: str | None = None
+    result_json: str | None = None
     error_message: str | None = None
     fail_code: str | None = None
     created_at: float = field(default_factory=time.time)

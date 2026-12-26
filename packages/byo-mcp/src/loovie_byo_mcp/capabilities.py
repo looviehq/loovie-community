@@ -14,10 +14,11 @@ from .contract.models import (
     MusicModel,
     SfxModel,
     SpeechModel,
+    StoryModel,
     VideoModel,
 )
 
-ModelT = TypeVar("ModelT", ImageModel, VideoModel, MusicModel, SfxModel, SpeechModel)
+ModelT = TypeVar("ModelT", ImageModel, VideoModel, MusicModel, SfxModel, SpeechModel, StoryModel)
 
 
 class CapabilitiesRegistry:
@@ -78,7 +79,7 @@ def find_model(models: Sequence[ModelT], model_id: str | None) -> ModelT | None:
 
 
 def default_variant(
-    model: ImageModel | VideoModel | MusicModel | SfxModel | SpeechModel,
+    model: ImageModel | VideoModel | MusicModel | SfxModel | SpeechModel | StoryModel,
 ) -> ModelVariant | None:
     if not model.variants:
         return None
@@ -88,7 +89,9 @@ def default_variant(
     return model.variants[0]
 
 
-def model_summary(model: ImageModel | VideoModel | MusicModel | SfxModel) -> str:
+def model_summary(
+    model: ImageModel | VideoModel | MusicModel | SfxModel | StoryModel,
+) -> str:
     """One-line description used in tool text output."""
     bits = [f"{model.id} ({model.label or model.id})"]
     if model.default:
