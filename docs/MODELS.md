@@ -446,6 +446,7 @@ The downloader skips files that are already present, so it is safe to re-run aft
 - **Install:** not on PyPI. `pip install -e /path/to/MOSS-TTS/moss_soundeffect_v2`
   inside the ComfyUI environment. Its pinned `transformers`/`diffusers` can
   conflict with ComfyUI's own stack, so install it only if you want this model.
+  Until it is installed the model is left out of `/loovie/capabilities`.
 - **Workflow:** `workflows/moss_soundeffect_v2_sfx.json` (20-step flow
   matching, MP3 320 kbps output).
 - **Planning VRAM:** 6 GB minimum, 12 GB recommended.
@@ -577,7 +578,8 @@ The downloader skips files that are already present, so it is safe to re-run aft
 - **Licence:** Apache-2.0 (code and weights). Permissive; keep the notice.
 - **Install:** not part of the base image. `pip install voxcpm` inside the
   ComfyUI environment; the weights download on first use. The node imports it
-  lazily, so a server without it still boots and serves every other model.
+  lazily, so a server without it still boots and serves every other model, and
+  speech is left out of `/loovie/capabilities` until it is installed.
 - **Workflows:** `workflows/voxcpm2_tts_design.json` and
   `workflows/voxcpm2_tts_clone.json`, fed by `LoovieSpeechInput` and rendered by
   `LoovieVoxCPMTTS`.

@@ -16,12 +16,11 @@ from typing import Any
 from aiohttp import web
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 
+from ..auth import is_local_caller
 from ..config import Settings
 from ..server import LoovieMcpServer
 
 logger = logging.getLogger(__name__)
-
-_LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 
 ASGIApp = Callable[[Any, Any, Any], Awaitable[None]]
 
@@ -150,9 +149,10 @@ def mount_mcp(
 ) -> _Mount:
     """Register ``GET/POST/DELETE <path>`` on an aiohttp route table.
 
-    Remote callers must present the bearer token; loopback callers bypass it,
-    mirroring the BYO contract's auth model. Without a configured token remote
-    requests are refused (fail closed).
+    Remote callers, including those arriving through a tunnel or proxy, must
+    present the bearer token; callers on this machine bypass it, mirroring the
+    BYO contract's auth model. Without a configured token remote requests are
+    refused (fail closed).
     """
     settings = Settings(
         base_url=base_url,
@@ -163,8 +163,7 @@ def mount_mcp(
     mount = _Mount(settings)
 
     async def handle(request: web.Request) -> web.StreamResponse:
-        remote = request.remote or ""
-        if remote not in _LOOPBACK and (
+        if not is_local_caller(request.remote or "", request.headers.keys()) and (
             not token or request.headers.get("Authorization") != f"Bearer {token}"
         ):
             raise web.HTTPUnauthorized(

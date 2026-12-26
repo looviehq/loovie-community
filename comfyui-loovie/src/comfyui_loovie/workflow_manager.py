@@ -13,10 +13,13 @@ import copy
 import json
 import logging
 import os
+from collections.abc import Collection
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+from .runnable import installed_node_types, missing_requirements
 
 logger = logging.getLogger("comfyui_loovie.workflow_manager")
 
@@ -100,6 +103,7 @@ class WorkflowManager:
         self._package_dir = _package_root()
         self._config: dict[str, Any] = self._load_config()
         self._template_cache: dict[str, dict[str, Any]] = {}
+        self._reported_unrunnable: set[str] = set()
 
     @classmethod
     def get_instance(cls) -> WorkflowManager:
@@ -196,7 +200,28 @@ class WorkflowManager:
         return data
 
     def get_workflow_names(self) -> list[str]:
-        return list(self._config.get("workflows", {}).keys())
+        """Registered workflows that this install can run.
+
+        Computed per call: ComfyUI may still be loading custom node packs when
+        the manager is first created.
+        """
+        names = list(self._config.get("workflows", {}).keys())
+        node_types = installed_node_types()
+        if node_types is None:
+            return names
+        return [name for name in names if self._can_run(name, node_types)]
+
+    def _can_run(self, workflow_name: str, node_types: Collection[str]) -> bool:
+        try:
+            missing = missing_requirements(self.load_workflow(workflow_name), node_types)
+        except (KeyError, OSError, ValueError) as exc:
+            missing = [f"a readable template ({exc})"]
+        if missing and workflow_name not in self._reported_unrunnable:
+            self._reported_unrunnable.add(workflow_name)
+            logger.warning(
+                "Not offering workflow %s, missing: %s", workflow_name, ", ".join(missing)
+            )
+        return not missing
 
     @property
     def config(self) -> dict[str, Any]:

@@ -11,6 +11,10 @@ You get:
 This page covers two flavours: a one-line **quick tunnel** (ephemeral URL, fastest to try) and a **named tunnel** (stable URL, recommended for daily use).
 
 > **Security tie-in.** A tunnel gives you HTTPS, so the bearer token is not sent in clear over the network you happen to be on. **Still set `LOOVIE_API_TOKEN`**, the tunnel URL is reachable from the public internet by definition, so the token is your only access control. See [`50-security-and-tokens.md`](50-security-and-tokens.md).
+>
+> The server asks for the token on any request a proxy marks as forwarded (`CF-Connecting-IP`, `X-Forwarded-For`, `X-Real-IP` or `Forwarded`), even though the tunnel connects from `localhost`. A plain TCP forward such as `ssh -L` adds none of these, so it still counts as local.
+>
+> This covers the Loovie routes and `/mcp` only. ComfyUI's own interface and API, including `/view`, have no token of their own: put an access layer such as Cloudflare Access in front if the hostname should not reach them.
 
 ## Install `cloudflared`
 

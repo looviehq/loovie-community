@@ -187,3 +187,23 @@ async def test_mount_mcp_rejects_remote_without_token() -> None:
         assert response.status != 401
     finally:
         await client.close()
+
+
+async def test_mount_mcp_asks_a_tunnelled_caller_for_the_token() -> None:
+    app = web.Application()
+    routes = web.RouteTableDef()
+    mount_mcp(routes, base_url="http://byo.test", token="secret", app=app)
+    app.add_routes(routes)
+
+    client = TestClient(TestServer(app))
+    await client.start_server()
+    try:
+        tunnelled = {"CF-Connecting-IP": "203.0.113.7"}
+        refused = await client.post("/mcp", json={}, headers=tunnelled)
+        assert refused.status == 401
+        allowed = await client.post(
+            "/mcp", json={}, headers={**tunnelled, "Authorization": "Bearer secret"}
+        )
+        assert allowed.status != 401
+    finally:
+        await client.close()
