@@ -82,6 +82,18 @@ def success_blocks(status: TaskStatus, kind: str) -> list[types.ContentBlock]:
         )
     for url in urls:
         blocks.extend(_media_blocks(url, kind))
+    if status.clips:
+        blocks.append(types.TextContent(type="text", text="Clips:"))
+        for clip in status.clips:
+            label = f"clip {clip.clip}"
+            blocks.append(types.TextContent(type="text", text=f"{label}: {clip.url}"))
+            blocks.append(
+                types.ResourceLink(
+                    type="resource_link",
+                    name=label,
+                    uri=clip.url,
+                )
+            )
     return blocks
 
 
@@ -114,15 +126,19 @@ def error_blocks(
 
 def timeout_blocks(error: JobTimeoutError) -> list[types.ContentBlock]:
     progress = ""
+    clips_text = ""
     if error.status is not None and error.status.progress is not None:
         progress = f" (last progress: {error.status.progress}%)"
+    if error.status is not None and error.status.clips:
+        lines = [f"  clip {c.clip}: {c.url}" for c in error.status.clips]
+        clips_text = "\nClips ready so far:\n" + "\n".join(lines)
     return [
         types.TextContent(
             type="text",
             text=(
                 f"Task {error.task_id} is still running{progress}. "
                 f"Use wait_for_task with task_id={error.task_id!r} and "
-                f"kind={error.kind!r} to keep waiting, or get_task_status to check it."
+                f"kind={error.kind!r} to keep waiting, or get_task_status to check it." + clips_text
             ),
         )
     ]
@@ -142,6 +158,8 @@ def task_summary(status: TaskStatus) -> str:
         bits.append(f"failCode: {status.fail_code}")
     if status.fail_msg:
         bits.append(f"failMsg: {status.fail_msg}")
+    if status.clips:
+        bits.append("clips: " + ", ".join(f"clip {c.clip}: {c.url}" for c in status.clips))
     urls = parse_result_urls(status)
     if urls:
         bits.append("resultUrls: " + ", ".join(urls))

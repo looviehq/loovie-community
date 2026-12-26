@@ -25,13 +25,18 @@ only if they want a single shot instead.
    A timeout is not failure: keep polling the same `taskId`.
 3. **Never start a duplicate while one is running.** If a previous story
    task is still processing, wait for it or ask before starting another.
-4. **Quote the server's words.** Report the `failMsg` and `fail_code` on
-   failure; do not guess. On success surface the returned movie URL as a
-   clickable link.
-5. **Keep the user oriented during long runs.** After each wait cycle say
-   which task is running, progress if reported, and that clips are being
-   written and rendered; do not spam every poll.
-6. **No credits.** BYO generation is free at the Loovie layer. Never quote
+4. **Surface clips as they land.** `get_task_status` and `wait_for_task`
+   responses list completed clips with URLs in `clips`. When a new clip URL
+   appears, share it (or download it if the user asked for local files) without
+   waiting for the whole story; a `wait_for_task` timeout still returns the
+   clips ready so far.
+5. **Quote the server's words.** Report the `failMsg` and `fail_code` on
+   failure; do not guess. On success surface the returned movie URL and the
+   individual clip URLs as clickable links.
+6. **Keep the user oriented during long runs.** After each wait cycle say
+   which task is running, progress if reported, which clip URLs are now ready,
+   and that clips are being written and rendered; do not spam every poll.
+7. **No credits.** BYO generation is free at the Loovie layer. Never quote
    or mention credit costs for BYO tools.
 
 ## Playbook
@@ -64,13 +69,14 @@ only if they want a single shot instead.
 
 4. **Poll until terminal.**
    Loop `wait_for_task(task_id=..., kind="stories", timeout_seconds=300)`.
-   On a timeout result, call `wait_for_task` again with the same id. On
-   `success`, the result includes the movie URL (and any clip URLs the
-   server returned). On `failed`, report `failCode` / `failMsg` and suggest
-   checking the server's logs and that the Story LLM and Nexus nodes are
-   running.
+   On a timeout result, share any newly listed clip URLs and call
+   `wait_for_task` again with the same id. On `success`, the result includes
+   the movie URL plus each clip URL as resource links. On `failed`, report
+   `failCode` / `failMsg` (and any completed clips listed) and suggest
+   checking the server's logs and that the managed/external Story LLM and
+   Nexus nodes are healthy.
 
 5. **Deliver.**
-   Present the finished movie URL as a markdown link (and inline preview if
-   your client supports it). Mention the duration requested and that the
-   movie joins the chained clips.
+   Present the finished movie URL and individual clip URLs as markdown links
+   (and inline preview if your client supports it). Mention the duration
+   requested and that the movie joins the chained clips.

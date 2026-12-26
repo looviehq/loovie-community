@@ -1321,6 +1321,24 @@ components:
         - BODY_NOT_DETECTED
         - INSUFFICIENT_MOTION
         - GENERATION_FAILED
+    StoryClip:
+      type: object
+      description: One finished clip of an optional long-form story task.
+      required:
+        - clip
+        - url
+      properties:
+        clip:
+          type: integer
+          minimum: 1
+          description: 1-based clip number in the story chain.
+        url:
+          type: string
+          description: Download/view URL for this clip's active take.
+        filename:
+          type: string
+        subfolder:
+          type: string
     TaskStatus:
       allOf:
         - $ref: '#/components/schemas/Envelope'
@@ -1355,6 +1373,13 @@ components:
                 currentNode:
                   type: string
                   description: Name of the currently executing node, if known.
+                clips:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/StoryClip'
+                  description: >-
+                    Optional for story tasks: completed clips published so far,
+                    updated after each clip finishes (also present on success).
                 resultJson:
                   type: string
                   description: >

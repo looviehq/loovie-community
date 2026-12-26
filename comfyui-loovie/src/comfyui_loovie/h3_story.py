@@ -862,6 +862,7 @@ def run_story_task(
     started = time.time()
     clip_files: list[str] = []
     clip_urls: list[str] = []
+    clip_items: list[dict[str, Any]] = []
     deadline = started + float(settings["max_wait_seconds"])
 
     def set_progress(step: int, node: str) -> None:
@@ -911,13 +912,18 @@ def run_story_task(
             if not os.path.isfile(clip_file):
                 raise StoryError(f"Clip {clip} finished but its video file is missing")
             clip_files.append(clip_file)
-            clip_urls.append(
-                view_url(
-                    output_base_url,
-                    "take_001.mp4",
-                    f"Nexus/{chain}/video/takes/clip_{clip:05d}",
-                )
+            subfolder = f"Nexus/{chain}/video/takes/clip_{clip:05d}"
+            clip_url = view_url(output_base_url, "take_001.mp4", subfolder)
+            clip_urls.append(clip_url)
+            clip_items.append(
+                {
+                    "clip": clip,
+                    "url": clip_url,
+                    "filename": "take_001.mp4",
+                    "subfolder": subfolder,
+                }
             )
+            store.update_task(task_id, story_clips=list(clip_items))
             set_progress(clip, f"clip {clip}/{clips_total} ready")
 
         set_progress(clips_total, "assembling movie")

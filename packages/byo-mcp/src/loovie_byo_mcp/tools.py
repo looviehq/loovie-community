@@ -1049,6 +1049,9 @@ def _progress_callback(context: ToolCallContext) -> Callable[[Any], Awaitable[No
             message += f" ({status.elapsed_seconds:.0f}s)"
         if status.current_node:
             message += f" node={status.current_node}"
+        if status.clips:
+            latest = status.clips[-1]
+            message += f" clips={len(status.clips)} latest={latest.url}"
         await context.report_progress(float(status.progress or 0), 100.0, message)
 
     return report

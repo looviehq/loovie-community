@@ -18,6 +18,7 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from enum import Enum
+from typing import Any
 
 logger = logging.getLogger("comfyui_loovie.task_store")
 
@@ -41,6 +42,8 @@ class TaskRecord:
     comfy_prompt_id: str | None = None
     result_url: str | None = None
     result_json: str | None = None
+    # H3 Story extension: clips published so far, updated after each clip.
+    story_clips: list[dict[str, Any]] = field(default_factory=list)
     error_message: str | None = None
     fail_code: str | None = None
     created_at: float = field(default_factory=time.time)

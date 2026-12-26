@@ -81,7 +81,8 @@ Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf   # keep all three shards together
 mmproj-Qwen4-35B-A3B-Q8_0.gguf             # vision projector for clip endings
 ```
 
-A quick sanity check:
+A quick sanity check — all three shards must exist, including the tiny 11 MB
+first shard:
 
 ```sh
 ls -lh /models/llm/Qwen4-35B-A3B-GGUF/
@@ -312,8 +313,23 @@ Returns `{"code": 200, "data": {"taskId": "task_loovie_..."}}`.
 
 `GET /stories/status?taskId=...` uses the standard task status envelope. While
 running, `progress`, `step`/`totalSteps` and `currentNode` show which clip is
-being written/rendered. On success, `resultJson` contains the movie URL in
-`resultUrls` plus `clips`, `storyTitle`, and `clipCount`:
+being written/rendered, and **`clips` lists every clip already completed** so a
+client can download it immediately:
+
+```json
+"clips": [
+  {
+    "clip": 1,
+    "url": "http://host:8188/view?filename=take_001.mp4&subfolder=Nexus%2Fstory_task_...%2Fvideo%2Ftakes%2Fclip_00001&type=output",
+    "filename": "take_001.mp4",
+    "subfolder": "Nexus/story_task_.../video/takes/clip_00001"
+  }
+]
+```
+
+The array starts empty and grows after each clip is saved, including on
+failure (completed clips stay listed). On success, `resultJson` contains the
+movie URL in `resultUrls` plus `clips` (URLs), `storyTitle`, and `clipCount`:
 
 ```json
 {
@@ -342,6 +358,17 @@ advertised by `GET /loovie/capabilities` (sent with
 then poll `wait_for_task(task_id=..., kind="stories", timeout_seconds=300)`
 until terminal. The server's task store keeps story progress and results the
 same way as other modalities.
+
+MCP surfaces completed clips live:
+
+- `get_task_status` output includes the `clips` URLs listed so far.
+- `wait_for_task` progress notifications include the clip count and latest clip
+  URL, and a timeout response lists every clip ready so far.
+- On success the result includes the movie URL and each clip URL as resource
+  links.
+
+An agent can therefore download/share each clip as soon as it appears without
+waiting for the whole story to finish.
 
 MCP exposes **tools**, not skills. The agent client must load the skill file
 separately:
