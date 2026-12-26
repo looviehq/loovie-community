@@ -42,7 +42,7 @@ The contract is the line. If your server speaks the request and response shapes 
 
 ## Endpoints are conditional on capabilities
 
-A server that omits `images` from `/loovie/capabilities` MAY omit `/images/create` and `/images/status` entirely. Same for `ss_videos` and `/videos/*`. The app only calls the endpoints your capabilities advertise.
+A server that omits `images` from `/loovie/capabilities` MAY omit `/images/create` and `/images/status` entirely. Same for `ss_videos` and `/videos/*`, `music`, `sfx`, `speech`, and the optional `models.stories` extension (`/stories/create` + `/stories/status`). The app only calls the endpoints your capabilities advertise.
 
 `/loovie/health` and `/loovie/capabilities` are **always required** and **always unauthenticated**.
 
@@ -178,6 +178,25 @@ The single most important endpoint. Tells the app what your server can do.
         "maxDurationSeconds": 60,
         "supportsNegativePrompt": true,
         "promptCharLimit": 2000
+      }
+    ],
+    // OPTIONAL extension: long-form chained H3 Motion Context Story.
+    // Omit the group when the extension is disabled (older apps ignore it).
+    "stories": [
+      {
+        "id": "h3-motion-story",
+        "label": "H3 Motion Context Story",
+        "default": true,
+        "capabilities": ["t2v"],
+        "resolution": ["480p"],
+        "aspectRatios": ["16:9", "9:16", "4:3", "3:4", "1:1"],
+        "maxDurationSeconds": 120,
+        "minDurationSeconds": 5,
+        "variants": [
+          { "id": "official", "label": "Official", "default": true },
+          { "id": "turbo", "label": "Turbo", "draft": true }
+        ],
+        "promptCharLimit": 3000
       }
     ]
   },
@@ -455,7 +474,34 @@ Same response envelope and status poll as the other modalities
 (`/sfx/status?taskId=...`). SFX model selection is model-scoped exactly like
 image/video/music.
 
-### `GET /{images,videos,music,sfx}/status?taskId=...` (Bearer)
+### `POST /stories/create` (Bearer, optional `models.stories` extension)
+
+This optional extension is implemented by `comfyui-loovie`'s H3 Motion Context
+Story adapter (see [`H3-STORY.md`](H3-STORY.md)). It is not required for
+single-shot BYO servers and is stripped from manifests sent without
+`x-loovie-byo-contract: 3`.
+
+```jsonc
+{
+  "prompt": "A red fox crosses a frozen stream and finds a glowing lantern.",
+  "model": "h3-motion-story",  // optional; only story model currently
+  "mode": "t2v",
+  "variant": "official",       // official (Pika H3 Flex 6-step) | turbo (4-step)
+  "aspect_ratio": "16:9",
+  "resolution": "480p",
+  "duration": 60,              // total seconds, 5..120; server derives clip count
+  "seed": -1
+}
+```
+
+Returns the usual `{"code":200,"data":{"taskId":"..."}}`; poll
+`GET /stories/status?taskId=...`. Progress tracks clips via
+`step`/`totalSteps`. On success `resultJson` is a JSON-encoded string whose
+`resultUrls` contains the joined movie URL, plus optional `clips`, `storyTitle`
+and `clipCount`. Validation uses the normal codes; a clip/render/movie failure
+reports `failCode: "STORY_ERROR"`.
+
+### `GET /{images,videos,music,sfx,speech,stories}/status?taskId=...` (Bearer)
 
 ```jsonc
 {
@@ -536,6 +582,8 @@ The server-side failCodes the reference implementation emits:
 - `OUTPUT_MISSING`: workflow ran but produced no output file.
 - `HISTORY_MISSING`: task disappeared from history (server restart mid-run).
 - `TIMEOUT`: generation exceeded `max_wait_seconds` for the workflow.
+- `STORY_ERROR`: optional H3 Story extension — a clip render, LLM write or
+  movie assembly failed; `failMsg` names the cause.
 
 Custom servers may emit additional codes; the Loovie app prefixes any non-`BYO_*` code with `BYO_` at the failure boundary, so e.g. `OUTPUT_MISSING` becomes `BYO_OUTPUT_MISSING` in the Loovie error-tracking funnel.
 

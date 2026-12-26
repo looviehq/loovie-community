@@ -35,6 +35,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from .h3_story import story_enabled, story_model_descriptor
 from .models import (
     available_models,
     default_model,
@@ -109,6 +110,7 @@ def _for_contract(manifest: dict[str, Any], contract_version: int) -> dict[str, 
         return manifest
 
     manifest["schemaVersion"] = 2
+    manifest.get("models", {}).pop("stories", None)
     for model in manifest.get("models", {}).get("ss_videos", []):
         model["capabilities"] = [
             mode for mode in model.get("capabilities", []) if mode in _V2_VIDEO_MODES
@@ -159,6 +161,7 @@ def build_capabilities_manifest(
     music_models = [spec for spec in specs if spec.modality == "music"]
     sfx_models = [spec for spec in specs if spec.modality == "sfx"]
     speech_models = [spec for spec in specs if spec.modality == "speech"]
+    story_model = story_model_descriptor(config) if story_enabled(config) else None
 
     manifest: dict[str, Any] = {
         "schemaVersion": SCHEMA_VERSION,
@@ -169,7 +172,14 @@ def build_capabilities_manifest(
     if hardware is not None:
         manifest["hardware"] = hardware
 
-    if image_models or video_models or music_models or sfx_models or speech_models:
+    if (
+        image_models
+        or video_models
+        or music_models
+        or sfx_models
+        or speech_models
+        or story_model is not None
+    ):
         models: dict[str, Any] = {}
         if image_models:
             models["images"] = [
@@ -191,6 +201,8 @@ def build_capabilities_manifest(
             models["speech"] = [
                 model_descriptor(spec, default=spec is default_speech) for spec in speech_models
             ]
+        if story_model is not None:
+            models["stories"] = [story_model]
         manifest["models"] = models
 
     # Compatibility view for released app builds (v1). Only the default model,

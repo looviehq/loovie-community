@@ -154,6 +154,23 @@ def all_capabilities() -> dict[str, Any]:
                     "promptCharLimit": 2000,
                 }
             ],
+            "stories": [
+                {
+                    "id": "h3-motion-story",
+                    "label": "H3 Motion Context Story",
+                    "default": True,
+                    "capabilities": ["t2v"],
+                    "resolution": ["480p"],
+                    "aspectRatios": ["16:9", "9:16", "1:1"],
+                    "maxDurationSeconds": 120,
+                    "minDurationSeconds": 5,
+                    "promptCharLimit": 3000,
+                    "variants": [
+                        {"id": "official", "label": "Official", "default": True},
+                        {"id": "turbo", "label": "Turbo", "draft": True},
+                    ],
+                }
+            ],
         },
     }
 

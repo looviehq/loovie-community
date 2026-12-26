@@ -284,6 +284,8 @@ cp .byo-server.env.example .byo-server.env
 | `PORT` | `8188` | Port passed to `--port`; also used to find the running process. |
 | `LOG` | `/tmp/loovie-comfy-$PORT.log` | Append-only server output. |
 | `START_TIMEOUT` | `90` | Seconds `make start` waits for `/loovie/health` before failing. |
+| `LOOVIE_API_TOKEN` | unset | Bearer token for remote BYO and MCP callers. Required when `HOST=0.0.0.0` or the server is behind a tunnel; `make start` exports it to ComfyUI. |
+| `LOOVIE_PUBLIC_URL` | unset | Base URL used in result links when the caller's connected address is not one result files open from (for example a remote MCP client). |
 
 Every value can also be overridden for a single run, which is handy if you keep ComfyUI elsewhere or run more than one server:
 
@@ -291,7 +293,7 @@ Every value can also be overridden for a single run, which is handy if you keep 
 make restart COMFY_DIR=/models/ComfyUI COMFY_PYTHON=/models/.comfy-venv/bin/python PORT=8199
 ```
 
-The same actions are available without Make as `scripts/byo-server.sh start|stop|restart|status|logs`; it reads the same environment variables.
+The same actions are available without Make as `scripts/byo-server.sh start|stop|restart|status|logs`; it reads the same environment variables (export them, or inherit them from Make).
 
 ### What a restart does to in-flight work
 

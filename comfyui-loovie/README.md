@@ -2,11 +2,11 @@
 
 Reference ComfyUI implementation of the Loovie BYO server contract.
 
-This package is a ComfyUI custom-node extension that registers a small set of
-HTTP routes (`/loovie/health`, `/loovie/capabilities`, `/images/create`,
-`/images/status`, `/videos/create`, `/videos/status`, `/loovie/upload`) on
-ComfyUI's built-in aiohttp server. The Loovie mobile app talks to these
-routes directly; the contract is defined by
+This package is a ComfyUI custom-node extension that registers the BYO HTTP
+routes (`/loovie/health`, `/loovie/capabilities`, `/images/*`, `/videos/*`,
+`/music/*`, `/sfx/*`, `/speech/*`, the optional `/stories/*` extension and
+`/loovie/upload`) on ComfyUI's built-in aiohttp server. The Loovie mobile app
+talks to these routes directly; the contract is defined by
 [`openapi/loovie-server.openapi.yaml`](../openapi/loovie-server.openapi.yaml).
 
 You do not have to use this implementation. Any server that implements the
@@ -20,8 +20,16 @@ OpenAPI contract is valid. This one is provided as a working starting point.
 | `GET  /loovie/capabilities` | public | Manifest derived from installed workflows. |
 | `POST /images/create` | bearer | An image model (Qwen-Image 2.1 by default). Returns a `taskId`. |
 | `GET  /images/status` | bearer | Polls a task by id. |
-| `POST /videos/create` | bearer | LTX-2.3 single-shot video. Returns a `taskId`. |
+| `POST /videos/create` | bearer | Single-shot video (LTX 2.5 / Pika H3 Flex / etc.). Returns a `taskId`. |
 | `GET  /videos/status` | bearer | Polls a task by id. |
+| `POST /music/create` | bearer | Text-to-music (YuE2 / ACE Music v1 Flash). |
+| `GET  /music/status` | bearer | Polls a task by id. |
+| `POST /sfx/create` | bearer | Text-to-sound-effect (Stable Audio 3 / MOSS SoundEffect v2). |
+| `GET  /sfx/status` | bearer | Polls a task by id. |
+| `POST /speech/create` | bearer | Text-to-speech (VoxCPM2 design/clone). |
+| `GET  /speech/status` | bearer | Polls a task by id. |
+| `POST /stories/create` | bearer | Optional H3 Motion Context Story extension. Advertised only when `h3_story.enabled` is true. |
+| `GET  /stories/status` | bearer | Polls a story task by id; `resultJson` carries the movie and clip URLs. |
 | `POST /loovie/upload` | bearer | Operator helper for staging reference files. |
 
 Workflows shipped (one JSON per file under `workflows/`):
@@ -48,6 +56,30 @@ Workflows shipped (one JSON per file under `workflows/`):
 The capabilities manifest is built dynamically from the workflows you
 register in `config.yaml`. Remove an entry to hide that capability from the
 app; add a new one to extend the surface.
+
+### H3 Motion Context Story (optional extension)
+
+`h3_story` in `config.yaml` enables a long-form extension: a local vision LLM
+plans a story and writes each clip, the external
+[`ComfyUI-H3-Motion-Context`](https://github.com/NikoDemon80/ComfyUI-H3-Motion-Context)
+custom node renders a chain of MiniMax-H3 clips in Story mode, and the adapter
+joins them into one movie with `ffmpeg`. When enabled, `/loovie/capabilities`
+adds `models.stories` (id `h3-motion-story`) and the `/stories/*` routes are
+active. It is **not required** by the single-shot BYO contract; disable it if
+the custom node or LLM server is absent.
+
+- Defaults in the shipped `config.yaml`: `enabled: true`,
+  `low_res_refine: false`, Pika H3 Flex official 6-step adapter as the default
+  variant, Turbo 4-step as the draft variant.
+- Requires ComfyUI 0.48.0+, the external custom node (GPL-3.0, not vendored
+  here), the Pika/MiniMax weights already used by the Pika workflows, a local
+  OpenAI-compatible vision LLM (Qwen4 35B recommended), and `ffmpeg` on `PATH`.
+- Full setup, request/response shape, performance notes and licensing:
+  [`docs/H3-STORY.md`](../docs/H3-STORY.md).
+
+`/mcp` is mounted on the same port when `loovie-byo-mcp` is installed; it
+derives its tools from `/loovie/capabilities`, including `generate_story` when
+`models.stories` is advertised. See [`docs/95-mcp.md`](../docs/95-mcp.md).
 
 ## Install
 
@@ -80,7 +112,16 @@ weights the shipped workflows require.
 - Set `LOOVIE_API_TOKEN` to a long random string. If the token is unset,
   the server refuses remote requests (`401 Unauthorized`) and only serves
   loopback callers. `/loovie/health` and `/loovie/capabilities` are
-  intentionally public so the app can probe before authenticating.
+  intentionally public so the app can probe before authenticating. With
+  `make start`, put `LOOVIE_API_TOKEN` in `.byo-server.env`; the Makefile
+  exports it to the server process.
+- **Reverse proxies and tunnels:** auth intentionally skips local callers, but
+  a request carrying `Forwarded`, `X-Forwarded-For`, `X-Real-IP`, or
+  `CF-Connecting-IP` is treated as remote even when the peer is loopback, so
+  these proxies must present the bearer token. A plain TCP forward such as
+  `ssh -L` adds no forwarding header and still counts as local. The token
+  covers the Loovie routes and `/mcp` only; ComfyUI's own UI/API (including
+  `/view`) has no token of its own.
 - Run ComfyUI behind your own tunnel (Cloudflare Tunnel, Tailscale, RunPod
   proxy, etc.). The app and the server share a bearer token chosen by you.
   The Loovie app on the user's device stores the URL and token so it can
@@ -158,8 +199,10 @@ speech clip (`ref2v`), and writes a lip-synced video as long as the speech.
   `workflows/`, register it in `config.yaml`.
 - Add a node: subclass under `src/comfyui_loovie/nodes/`, register it in
   `src/comfyui_loovie/nodes/__init__.py`.
-- LLM-based prompt routing, vision routing, and SAM-3 cutout tooling are
-  planned for a follow-up release.
+- Optional long-form stories are built on the external H3 Motion Context
+  custom node; see [`docs/H3-STORY.md`](../docs/H3-STORY.md).
+- LLM-based prompt routing and vision routing for the single-shot paths, and
+  SAM-3 cutout tooling, are planned for a follow-up release.
 
 ## Contributing
 

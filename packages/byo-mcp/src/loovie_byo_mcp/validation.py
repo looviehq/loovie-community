@@ -25,11 +25,13 @@ from .contract.models import (
     SfxModel,
     SpeechCreateRequest,
     SpeechModel,
+    StoryCreateRequest,
+    StoryModel,
     VideoCreateRequest,
     VideoModel,
 )
 
-ModelT = TypeVar("ModelT", ImageModel, VideoModel, MusicModel, SfxModel, SpeechModel)
+ModelT = TypeVar("ModelT", ImageModel, VideoModel, MusicModel, SfxModel, SpeechModel, StoryModel)
 
 _SOURCE_MODES = frozenset({"edit", "retake", "extend", "upscale"})
 
@@ -73,7 +75,7 @@ def _resolve_mode(mode: str | None, capabilities: Sequence[str]) -> str | None:
 
 
 def _resolve_variant(
-    model: ImageModel | VideoModel | MusicModel | SfxModel | SpeechModel,
+    model: ImageModel | VideoModel | MusicModel | SfxModel | SpeechModel | StoryModel,
     variant_id: str | None,
     mode: str | None,
 ) -> ModelVariant | None:
@@ -408,4 +410,30 @@ def validate_speech(request: SpeechCreateRequest, caps: Capabilities) -> SpeechM
         _fail("REFERENCE_AUDIO_UNSUPPORTED", "Only one reference clip is accepted.")
     if variant is not None and variant.id == "clone" and not references:
         _fail("REFERENCE_AUDIO_REQUIRED", "Voice cloning requires a reference audio clip.")
+    return model
+
+
+def validate_story(request: StoryCreateRequest, caps: Capabilities) -> StoryModel:
+    model = _resolve_model(caps.models.stories, request.model, "story")
+    mode = _resolve_mode(request.mode, model.capabilities)
+    _resolve_variant(model, request.variant, mode)
+    _check_enum(request.resolution, model.resolution, "RESOLUTION_UNSUPPORTED", "resolution")
+    _check_enum(
+        request.aspect_ratio,
+        model.aspect_ratios,
+        "ASPECT_RATIO_UNSUPPORTED",
+        "aspect_ratio",
+    )
+    _check_prompt(request.prompt, model.prompt_char_limit, 3000)
+    if request.duration is not None:
+        if model.max_duration_seconds is not None and request.duration > model.max_duration_seconds:
+            _fail(
+                "DURATION_UNSUPPORTED",
+                f"duration exceeds this model's maximum of {model.max_duration_seconds}s.",
+            )
+        if model.min_duration_seconds is not None and request.duration < model.min_duration_seconds:
+            _fail(
+                "DURATION_UNSUPPORTED",
+                f"duration is below this model's minimum of {model.min_duration_seconds}s.",
+            )
     return model

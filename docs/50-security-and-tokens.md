@@ -19,11 +19,15 @@ The same things Loovie stores for any generation: prompt, parameters, the final 
 - **Rotate it** when you change machines, share access, or suspect compromise. Change the env in your server and update the app.
 - **Don't reuse it** across servers. Each server gets its own token.
 
+### Loopback bypass and reverse proxies
+
+The contract allows local callers (`127.0.0.1` / `::1`) to bypass the bearer token for convenience. A loopback request carrying a proxy forwarding header (`Forwarded`, `X-Forwarded-For`, `X-Real-IP`, or `CF-Connecting-IP`) is treated as remote and must present the token, so ordinary tunnels and reverse proxies are covered. A plain TCP forward such as `ssh -L` adds none of these headers and still counts as local; bind ComfyUI to loopback or enforce auth at the proxy if that matters. Also remember `make start` exports `LOOVIE_API_TOKEN` only when it is set in `.byo-server.env` or the environment; verify with `make logs` / `401` behavior from a remote machine. The token covers the Loovie routes and `/mcp` only — ComfyUI's own UI/API (including `/view`) has no auth of its own.
+
 ### What "fail closed" means
 
 A "fail closed" (also written "fail-closed") system **refuses access by default** when the security check can't be applied. The opposite, "fail open", would let the request through and hope for the best. Loovie's BYO contract requires fail-closed behaviour for auth: if you didn't set a token, the server doesn't run with auth disabled, it refuses to start. If a request arrives without a token, the server doesn't pass it through, it returns `401`. This is the safer default because a misconfiguration becomes loud (the server won't boot) rather than silent (the server is wide open).
 
-Concretely, the reference server is configured to fail closed when `LOOVIE_API_TOKEN` is unset and the bind host is not loopback: if you launch the container with `--network host` or bind `0.0.0.0` and forget the token, the entrypoint refuses to start. There is no fallback to "no auth needed."
+Concretely, with `LOOVIE_API_TOKEN` unset, the reference server never offers "no auth needed": remote requests are refused with `401` (and the Docker entrypoint refuses to start when bound beyond loopback without a token). On bare-metal `comfyui-loovie` the server may still boot for loopback use, but every non-loopback request is rejected. There is no fallback to open access.
 
 ## Transport: HTTPS or HTTP
 

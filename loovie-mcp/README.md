@@ -7,6 +7,8 @@ Create AI characters, generate images and videos, and edit Loovie projects from 
 
 The plugin connects your client to the hosted Loovie MCP server at `https://api.loovie.app/v1/mcp`. Auth is OAuth — the first time you call a tool, your browser opens to sign you in and your client remembers the token.
 
+> **Using a self-hosted Loovie BYO server?** The `@loovie/mcp` installer and this plugin's bundled MCP entry point at the hosted `api.loovie.app` endpoint. For a local BYO server (including the optional H3 Motion Context Story / `generate_story` tool), configure the `loovie-byo` MCP server manually with your endpoint and bearer token, and load the `making-a-long-form-story` skill from this repo. See [Self-hosted BYO server](#self-hosted-byo-server) below and [`docs/95-mcp.md`](../docs/95-mcp.md).
+
 ## Quickstart
 
 Pick the install path for your client:
@@ -118,16 +120,18 @@ Open the Cline panel in VS Code → MCP Servers → paste:
 
 ### OpenCode (compatible)
 
-Add to `~/.config/opencode/opencode.json`:
+Add to `~/.config/opencode/opencode.jsonc` (OpenCode V2 nests servers under
+`mcp.servers`; older builds use `mcp.loovie` with `enabled: true`):
 
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "loovie": {
-      "type": "remote",
-      "url": "https://api.loovie.app/v1/mcp",
-      "enabled": true
+    "servers": {
+      "loovie": {
+        "type": "remote",
+        "url": "https://api.loovie.app/v1/mcp"
+      }
     }
   }
 }
@@ -145,9 +149,71 @@ Replace `cursor` with `claude` / `vscode` / etc. — Smithery handles the per-cl
 
 The endpoint is a standard Streamable HTTP MCP server with OAuth 2.0 + DCR. Any spec-compliant client works — point it at `https://api.loovie.app/v1/mcp`.
 
+## Self-hosted BYO server
+
+The hosted Loovie MCP endpoint (`api.loovie.app`) and the BYO server's own MCP
+endpoint (`<your-byo-server>/mcp`, served by `packages/byo-mcp`) are separate
+servers. The bundled plugin skills are client-side files: to use the BYO tools
+and the long-form story skill together, connect the BYO MCP server and load the
+skill.
+
+### Claude Code
+
+```bash
+# Load the skill (standalone, or install the plugin for the other skills)
+mkdir -p ~/.claude/skills
+ln -sfn ~/git/loovie-community/loovie-mcp/skills/making-a-long-form-story \
+  ~/.claude/skills/making-a-long-form-story
+
+# Connect the BYO server. Loopback needs no token; remote requires the bearer token.
+claude mcp add --transport http loovie-byo https://your-byo-host/mcp \
+  --header "Authorization: Bearer $LOOVIE_API_TOKEN" --scope user
+```
+
+Verify with `/mcp` in Claude Code; `generate_story` appears only when the BYO
+server's `GET /loovie/capabilities` advertises `models.stories` (the H3 Motion
+Context Story extension must be enabled in `comfyui-loovie/config.yaml`).
+
+### OpenCode
+
+Add the BYO MCP server to `~/.config/opencode/opencode.jsonc` (OpenCode V2
+uses `mcp.servers`; set `oauth: false` when using a static bearer header):
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "loovie-byo": {
+        "type": "remote",
+        "url": "https://your-byo-host/mcp",
+        "oauth": false,
+        "headers": { "Authorization": "Bearer {env:LOOVIE_API_TOKEN}" }
+      }
+    }
+  }
+}
+```
+
+Older OpenCode builds use `mcp.loovie-byo` directly with `enabled: true`.
+
+Load the skill from the client side:
+
+```bash
+mkdir -p ~/.config/opencode/skills
+ln -sfn ~/git/loovie-community/loovie-mcp/skills/making-a-long-form-story \
+  ~/.config/opencode/skills/making-a-long-form-story
+```
+
+Use `http://127.0.0.1:8188/mcp` (no auth header needed) when OpenCode runs on
+the same machine as the BYO server. The skill description triggers the agent;
+MCP itself only supplies the tools (`generate_story`, `wait_for_task`, etc.).
+`npx @loovie/mcp` does not support custom endpoints or static tokens; use the
+manual config above for self-hosted servers.
+
 ## What it does
 
-The Loovie MCP server exposes 100+ tools and 20+ resources covering the creative core of Loovie. Story-mode flows, the app's sketch canvas, keyframe animation, and applying LUTs aren't in MCP yet (first and last-frame generation do accept a sketch or layered composition as an input image). What's in:
+The hosted Loovie MCP server exposes 100+ tools and 20+ resources covering the creative core of Loovie. Story-mode flows, the app's sketch canvas, keyframe animation, and applying LUTs aren't in the hosted MCP yet (first and last-frame generation do accept a sketch or layered composition as an input image). For self-hosted BYO servers, `loovie-byo-mcp` exposes the `generate_story` tool when the optional H3 Motion Context Story extension is enabled (see [`docs/H3-STORY.md`](../docs/H3-STORY.md)). What's in the hosted MCP:
 
 - **Characters** — create from a photo or a prompt, generate optional character sheets, edit the primary image, manage and reorder variations.
 - **Generation** — text-to-image, image-to-video, first and last frame, swap (face/character), motion control, AI VFX, storyboard grids, and reference-driven video with `@tag` handles.
@@ -201,6 +267,7 @@ The exception is the **`dataBase64` fallback** path, used only when the runtime 
   - `creating-a-character-from-photo` — turn a reference image into a reusable character
   - `editing-an-existing-project` — modify clips, captions, music, transitions
   - `exporting-and-sharing` — render and download
+  - `making-a-long-form-story` — long-form H3 Motion Context Story on a self-hosted Loovie BYO server (uses `loovie-byo-mcp`'s `generate_story`; requires the BYO MCP server connected as `loovie-byo`, not the hosted MCP)
 - **Slash commands** — `/loovie-new-project`, `/loovie-status`, `/loovie-credits`.
 
 These ship inside the Claude Code plugin specifically (Claude Code has first-class plugin support for skills + commands). Other clients still get the tools and resources — they just don't get the bundled workflow guides.

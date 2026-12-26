@@ -560,3 +560,22 @@ def test_minimax_h3_image_manifest_conforms_to_openapi(
         ["minimax-h3-image-t2i", "minimax-h3-image-i2i"], version="0.1.0"
     )
     _validate(manifest, capabilities_validator)
+
+
+def test_story_extension_advertised_only_when_enabled(
+    capabilities_validator: Draft202012Validator,
+) -> None:
+    disabled = build_capabilities_manifest(
+        ["ltx25-t2v-fast"], version="test", config={"models": {}, "h3_story": {"enabled": False}}
+    )
+    assert "stories" not in disabled.get("models", {})
+
+    config = {
+        "models": {"enabled": {"video": ["ltx-2.5"], "image": []}, "report_hardware": False},
+        "h3_story": {"enabled": True, "llm_url": "http://127.0.0.1:8008"},
+    }
+    manifest = build_capabilities_manifest(["ltx25-t2v-fast"], version="test", config=config)
+    stories = manifest["models"]["stories"]
+    assert stories[0]["id"] == "h3-motion-story"
+    assert stories[0]["capabilities"] == ["t2v"]
+    _validate(manifest, capabilities_validator)

@@ -19,6 +19,7 @@ from .contract import (
     MusicCreateRequest,
     SfxCreateRequest,
     SpeechCreateRequest,
+    StoryCreateRequest,
     TaskFailedError,
     TaskKind,
     VideoCreateRequest,
@@ -38,6 +39,7 @@ from .validation import (
     validate_music,
     validate_sfx,
     validate_speech,
+    validate_story,
     validate_video,
 )
 
@@ -157,6 +159,8 @@ class Toolset:
             tools.append(self._sfx_tool(caps))
         if caps.models.speech:
             tools.append(self._speech_tool(caps))
+        if caps.models.stories:
+            tools.append(self._story_tool(caps))
         return tools
 
     async def call(
@@ -178,6 +182,7 @@ class Toolset:
             "generate_music": self._call_generate_music,
             "generate_sfx": self._call_generate_sfx,
             "generate_speech": self._call_generate_speech,
+            "generate_story": self._call_generate_story,
         }.get(name)
         if handler is None:
             return error_blocks(f"Unknown tool {name!r}.")
@@ -230,7 +235,7 @@ class Toolset:
                     },
                     "kind": {
                         "type": "string",
-                        "enum": ["images", "videos", "music", "sfx", "speech"],
+                        "enum": ["images", "videos", "music", "sfx", "speech", "stories"],
                         "description": (
                             "Modality of the task. Optional when this MCP process created "
                             "the task; required after a restart."
@@ -257,7 +262,7 @@ class Toolset:
                     },
                     "kind": {
                         "type": "string",
-                        "enum": ["images", "videos", "music", "sfx", "speech"],
+                        "enum": ["images", "videos", "music", "sfx", "speech", "stories"],
                         "description": (
                             "Modality of the task. Optional when known from this process."
                         ),
@@ -690,6 +695,70 @@ class Toolset:
             input_schema={"type": "object", "properties": props, "required": ["prompt"]},
         )
 
+    def _story_tool(self, caps: Capabilities) -> types.Tool:
+        models = caps.models.stories
+        modes = _union(c for m in models for c in m.capabilities)
+        variants = _union(v.id for m in models for v in m.variants)
+        resolutions = _union(r for m in models for r in m.resolution)
+        ratios = _union(r for m in models for r in m.aspect_ratios)
+        max_duration = max((m.max_duration_seconds or 0 for m in models), default=0)
+        min_duration = min(
+            (m.min_duration_seconds or 1 for m in models if m.min_duration_seconds),
+            default=1,
+        )
+        max_prompt = max((m.prompt_char_limit or 3000 for m in models), default=3000)
+        props: dict[str, Any] = {
+            "prompt": {
+                "type": "string",
+                "maxLength": max_prompt,
+                "description": (
+                    "The story idea or premise. A local LLM plans the film, writes dialogue "
+                    "and prompts each clip, and continues from the previous clip's ending."
+                ),
+            },
+            "model": {
+                "type": "string",
+                "enum": [m.id for m in models],
+                "description": "Story model id; omit for the server default.",
+            },
+        }
+        if modes:
+            props["mode"] = {"type": "string", "enum": modes}
+        if variants:
+            props["variant"] = {
+                "type": "string",
+                "enum": variants,
+                "description": "Story model variant (for example official or turbo).",
+            }
+        if resolutions:
+            props["resolution"] = {"type": "string", "enum": resolutions}
+        if ratios:
+            props["aspect_ratio"] = {"type": "string", "enum": ratios}
+        if max_duration:
+            props["duration"] = {
+                "type": "integer",
+                "minimum": min_duration,
+                "maximum": max_duration,
+                "description": (
+                    f"Target total movie duration in seconds ({min_duration}-{max_duration}). "
+                    "The server computes the chained clip count."
+                ),
+            }
+        props["seed"] = {"type": "integer", "default": -1, "description": "-1 means random."}
+        props.update(_control_props())
+        return types.Tool(
+            name="generate_story",
+            description=(
+                "Generate a long-form chained story video on the Loovie BYO server: an LLM "
+                "plans the story and writes each clip, the clips chain with continuous "
+                "motion and audio, and the server returns the joined movie URL. Long runs "
+                "take many minutes; pass wait=false and poll wait_for_task with "
+                "kind='stories'. "
+                f"{_BLOCKING_NOTE}\n\nModels:\n{_model_lines(models)}"
+            ),
+            input_schema={"type": "object", "properties": props, "required": ["prompt"]},
+        )
+
     # --- handlers -------------------------------------------------------
 
     async def _call_health(
@@ -737,6 +806,7 @@ class Toolset:
             "music": len(caps.models.music),
             "sfx": len(caps.models.sfx),
             "speech": len(caps.models.speech),
+            "stories": len(caps.models.stories),
         }
         summary = ", ".join(f"{key}: {value}" for key, value in counts.items())
         return [
@@ -752,7 +822,7 @@ class Toolset:
     def _resolve_kind(self, args: dict[str, Any]) -> TaskKind:
         task_id = str(args.get("task_id") or "")
         kind = args.get("kind")
-        if kind in {"images", "videos", "music", "sfx", "speech"}:
+        if kind in {"images", "videos", "music", "sfx", "speech", "stories"}:
             return cast(TaskKind, kind)
         known = self._runtime.task_kinds.get(task_id)
         if known is not None:
@@ -897,6 +967,22 @@ class Toolset:
             kind="speech",
             label=f"speech with {model.id}",
             create=lambda: self._runtime.client.create_speech(request),
+            context=context,
+            wait=wait,
+            timeout=timeout,
+        )
+
+    async def _call_generate_story(
+        self, args: dict[str, Any], context: ToolCallContext
+    ) -> list[types.ContentBlock]:
+        wait, timeout = _pop_control(args)
+        caps = await self._runtime.registry.get()
+        request = StoryCreateRequest.model_validate(args)
+        model = validate_story(request, caps)
+        return await self._generate(
+            kind="stories",
+            label=f"story with {model.id}",
+            create=lambda: self._runtime.client.create_story(request),
             context=context,
             wait=wait,
             timeout=timeout,

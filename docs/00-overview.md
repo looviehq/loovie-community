@@ -44,6 +44,7 @@ We expect the 4090 to handle the `fast` video variant once we have more time on 
 13. [`95-mcp.md`](95-mcp.md), drive your server from an agent with the MCP adapter.
 14. [`MODELS.md`](MODELS.md), every model the reference implementation pulls, its license, gated status.
 15. [`H3-ACCELERATIONS.md`](H3-ACCELERATIONS.md), how the MiniMax H3 recipes get faster (few-step adapters, quantisation, CodecOPSD token pruning, Pruna's image models and Qwen DWD) and what is wired here.
+16. [`H3-STORY.md`](H3-STORY.md), the optional long-form H3 Motion Context Story extension (external Nexus node + local vision LLM).
 
 ## Honest expectations
 

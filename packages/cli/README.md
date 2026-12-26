@@ -1,6 +1,8 @@
 # @loovie/mcp
 
-One-shot installer for the [Loovie MCP server](https://api.loovie.app/v1/mcp). Wires the hosted endpoint into your AI clients (Cursor, Claude Code, Claude Desktop, VS Code, Continue, Cline, OpenCode) with one command.
+One-shot installer for the hosted [Loovie MCP server](https://api.loovie.app/v1/mcp). Wires the hosted endpoint into your AI clients (Cursor, Claude Code, Claude Desktop, VS Code, Continue, Cline, OpenCode) with one command.
+
+> **Hosted endpoint only.** This installer hardcodes `https://api.loovie.app/v1/mcp` and OAuth sign-in; it has no flag for a custom URL or static bearer token. To connect a **self-hosted Loovie BYO server** (including the `generate_story` / H3 Motion Context Story tool), configure the `loovie-byo` MCP server manually as described in [`docs/95-mcp.md`](../../docs/95-mcp.md) and [`loovie-mcp/README.md`](../../loovie-mcp/README.md#self-hosted-byo-server).
 
 ```bash
 npx -y @loovie/mcp                 # interactive
@@ -86,6 +88,11 @@ https://api.loovie.app/v1/mcp
 ```
 
 Standard Streamable HTTP MCP server with OAuth 2.0 + Dynamic Client Registration. Any spec-compliant MCP client works.
+
+For a self-hosted BYO server, the MCP endpoint is the BYO server's own
+`/mcp` route (for example `http://127.0.0.1:8188/mcp` or
+`https://<your-host>/mcp`) with a static `Authorization: Bearer $LOOVIE_API_TOKEN`
+header for remote callers. This CLI does not install that endpoint.
 
 ## Troubleshooting
 

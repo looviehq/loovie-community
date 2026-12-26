@@ -186,6 +186,22 @@ CAPABILITIES: dict[str, Any] = {
                 "promptCharLimit": 2000,
             }
         ],
+        "stories": [
+            {
+                "id": "placeholder-story",
+                "label": "Placeholder Story",
+                "default": True,
+                "capabilities": ["t2v"],
+                "resolution": ["480p"],
+                "aspectRatios": ["16:9", "9:16", "1:1"],
+                "maxDurationSeconds": 120,
+                "minDurationSeconds": 5,
+                "variants": [
+                    {"id": "default", "label": "Default", "default": True},
+                ],
+                "promptCharLimit": PROMPT_CHAR_LIMIT,
+            }
+        ],
     },
     # v1 compatibility view: released app builds read these.
     "images": {
@@ -235,7 +251,7 @@ CAPABILITIES: dict[str, Any] = {
 
 class _Task(BaseModel):
     task_id: str
-    kind: Literal["image", "video", "music", "sfx", "speech"]
+    kind: Literal["image", "video", "music", "sfx", "speech", "stories"]
     state: Literal["pending", "processing", "success", "failed"] = "pending"
     created_at: float
     elapsed_seconds: float = 0.0
@@ -524,6 +540,36 @@ async def create_speech(body: SpeechCreateRequest) -> JSONResponse:
 async def get_speech_status(taskId: str) -> JSONResponse:
     task = TASKS.get(taskId)
     if not task or task.kind != "speech":
+        return JSONResponse({"code": 404, "msg": "Task not found"}, status_code=404)
+    _advance(task)
+    return JSONResponse({"code": 200, "data": _task_to_payload(task)})
+
+
+# --- Story (optional extension) ---------------------------------------
+
+
+class StoryCreateRequest(BaseModel):
+    prompt: str = Field(..., max_length=3000)
+    model: str | None = None
+    mode: str | None = None
+    variant: str | None = None
+    aspect_ratio: str | None = None
+    resolution: str | None = None
+    duration: int | None = Field(default=None, ge=1)
+    seed: int = -1
+
+
+@app.post("/stories/create", tags=["Story"], dependencies=[Depends(require_bearer)])
+async def create_story(body: StoryCreateRequest) -> JSONResponse:
+    task_id = _make_task_id()
+    TASKS[task_id] = _Task(task_id=task_id, kind="stories", created_at=time.monotonic())
+    return JSONResponse({"code": 200, "data": {"taskId": task_id}})
+
+
+@app.get("/stories/status", tags=["Story"], dependencies=[Depends(require_bearer)])
+async def get_story_status(taskId: str) -> JSONResponse:
+    task = TASKS.get(taskId)
+    if not task or task.kind != "stories":
         return JSONResponse({"code": 404, "msg": "Task not found"}, status_code=404)
     _advance(task)
     return JSONResponse({"code": 200, "data": _task_to_payload(task)})

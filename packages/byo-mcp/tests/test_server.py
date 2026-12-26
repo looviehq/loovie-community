@@ -38,6 +38,7 @@ async def test_all_modalities_register_every_tool(make_app) -> None:
         "generate_music",
         "generate_sfx",
         "generate_speech",
+        "generate_story",
     }
 
 
@@ -100,6 +101,44 @@ async def test_image_only_schema_omits_reference_fields(make_app) -> None:
     props = tools["generate_image"].input_schema["properties"]
     assert "image_urls" not in props
     assert "mask_url" not in props
+
+
+async def test_story_tool_schema_and_wait_flow(make_app) -> None:
+    app = make_app()
+    async with connected_client(app.server) as session:
+        tools = {tool.name: tool for tool in (await session.list_tools()).tools}
+        props = tools["generate_story"].input_schema["properties"]
+        assert props["model"]["enum"] == ["h3-motion-story"]
+        assert props["variant"]["enum"] == ["official", "turbo"]
+        assert props["duration"]["minimum"] == 5
+        assert props["duration"]["maximum"] == 120
+        assert props["aspect_ratio"]["enum"] == ["16:9", "1:1", "9:16"]
+
+        started = await session.call_tool(
+            "generate_story",
+            {"prompt": "a fox crosses a frozen stream", "duration": 60, "wait": False},
+        )
+        text = text_of(started)
+        assert "task_stories_1" in text
+        assert "kind='stories'" in text
+
+        resumed = await session.call_tool(
+            "wait_for_task", {"task_id": "task_stories_1", "kind": "stories"}
+        )
+        assert "succeeded" in text_of(resumed)
+        assert "https://example.com/result.png" in text_of(resumed)
+
+
+async def test_generate_story_end_to_end(make_app) -> None:
+    app = make_app()
+    async with connected_client(app.server) as session:
+        result = await session.call_tool(
+            "generate_story",
+            {"prompt": "a lantern in the snow", "duration": 30, "aspect_ratio": "16:9"},
+        )
+    text = text_of(result)
+    assert "succeeded" in text
+    assert "https://example.com/result.png" in text
 
 
 # --- generation ------------------------------------------------------------
