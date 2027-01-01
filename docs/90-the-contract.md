@@ -548,7 +548,7 @@ Create returns a `taskId`. The app polls `/status` until terminal. The server do
 
 ## Prompt length
 
-The contract advertises a `promptCharLimit` (default 3000) per section. The server MUST reject prompts longer than this with a `400`-class response. Hard cap is 3000; the app caps input to whatever you advertise.
+The contract advertises a `promptCharLimit` (default 3000) per section and per model. The server MUST reject prompts longer than this with a `400`-class response. There is no fixed global ceiling: the app caps input to whatever you advertise, and the built-in image/video models advertise 10000 characters.
 
 ## Prompt profile
 

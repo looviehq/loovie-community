@@ -442,6 +442,13 @@ def test_repo_config_advertises_the_shipped_models() -> None:
         "moss-soundeffect-v2",
     ]
 
+    # Image/video prompt windows raised to 10k for every model whose encoder
+    # can take it; LongCat stays on its UMT5 512-token window.
+    for section in ("images", "ss_videos"):
+        for model in manifest["models"][section]:
+            expected = 3000 if model["id"] == "longcat-avatar-1.6" else 10000
+            assert model["promptCharLimit"] == expected, model["id"]
+
 
 def test_hyperflow_flash_is_advertised_from_its_workflows() -> None:
     manifest = build_capabilities_manifest(
