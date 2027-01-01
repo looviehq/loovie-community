@@ -347,6 +347,10 @@ def _ltx25() -> ModelSpec:
         # `none` flattens `@Tag` to a bare name and appends a plain legend.
         reference_dialect="none",
         dialogue_syntax="language-hints",
+        # Gemma4-12B encoder has 262k tokens of context; the LTX connector
+        # RoPE tops out at 4,096 tokens (~21k English chars), so 10k chars
+        # stays comfortably inside the model's real input window.
+        prompt_char_limit=10000,
         vram_gb=24,
         recommended_vram_gb=32,
         residency_group=f"{model_id}-group",
@@ -443,6 +447,8 @@ def _pika() -> ModelSpec:
         # to declare, so a variant that gains refs inherits the right one.
         reference_dialect="minimax-h3",
         dialogue_syntax="h3",
+        # Qwen3-VL-32B (262k-token context) leaves the 3000 default far short.
+        prompt_char_limit=10000,
         vram_gb=24,
         recommended_vram_gb=32,
         residency_group="h3-fl2va",
@@ -510,6 +516,8 @@ def _hyperflow_flash() -> ModelSpec:
         # `<Picture N>` references, speech only inside `<d>` blocks.
         reference_dialect="minimax-h3",
         dialogue_syntax="h3",
+        # Qwen3-VL-32B (262k-token context) leaves the 3000 default far short.
+        prompt_char_limit=10000,
         vram_gb=24,
         recommended_vram_gb=32,
         residency_group="hyperflow-h3-fl2va",
@@ -560,6 +568,8 @@ def _singularity_v3() -> ModelSpec:
         # H3 ref2va: numbered `<Picture N>` references and `<d>` dialogue.
         reference_dialect="minimax-h3",
         dialogue_syntax="h3",
+        # Qwen3-VL-32B (262k-token context) leaves the 3000 default far short.
+        prompt_char_limit=10000,
         vram_gb=24,
         recommended_vram_gb=32,
         residency_group="h3-singularity",
@@ -594,6 +604,8 @@ CATALOG: tuple[ModelSpec, ...] = (
         resolutions=("1K", "2K"),
         aspect_ratios=("auto", "1:1", "4:3", "3:4", "3:2", "2:3", "16:9", "9:16"),
         reference_count=10,
+        # Qwen3-VL-8B encoder: 262k-token context, no truncation.
+        prompt_char_limit=10000,
         vram_gb=12,
         recommended_vram_gb=24,
         residency_group="qwen21",
@@ -625,7 +637,7 @@ CATALOG: tuple[ModelSpec, ...] = (
         aspect_ratios=("auto", "1:1", "4:3", "3:4", "3:2", "2:3", "16:9", "9:16"),
         reference_count=4,
         supports_negative_prompt=False,
-        prompt_char_limit=6000,
+        prompt_char_limit=10000,
         bbox_format="ideogram-4.6",
         vram_gb=24,
         recommended_vram_gb=32,
@@ -652,6 +664,8 @@ CATALOG: tuple[ModelSpec, ...] = (
         resolutions=("1K", "2K", "4K"),
         aspect_ratios=("auto", "1:1", "4:3", "3:4", "3:2", "2:3", "16:9", "9:16"),
         reference_count=10,
+        # Qwen3-VL-4B encoder: 262k-token context, no truncation.
+        prompt_char_limit=10000,
         vram_gb=12,
         recommended_vram_gb=16,
         residency_group="flux3-klein",
@@ -686,7 +700,7 @@ CATALOG: tuple[ModelSpec, ...] = (
         reference_count=16,
         # Guidance is fixed at 1, so the model has no negative-prompt pass.
         supports_negative_prompt=False,
-        prompt_char_limit=6000,
+        prompt_char_limit=10000,
         vram_gb=36,
         recommended_vram_gb=64,
         residency_group="h3-image",
@@ -721,7 +735,7 @@ CATALOG: tuple[ModelSpec, ...] = (
         # image_1 is the picture to edit; up to seven further references.
         reference_count=8,
         supports_negative_prompt=False,
-        prompt_char_limit=6000,
+        prompt_char_limit=10000,
         reference_dialect="minimax-h3",
         vram_gb=32,
         recommended_vram_gb=48,

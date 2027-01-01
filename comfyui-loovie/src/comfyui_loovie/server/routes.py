@@ -861,7 +861,7 @@ async def _setup_and_submit(
     request: web.Request,
     body: dict[str, Any],
     default_workflow: str,
-    prompt_char_limit: int = 3000,
+    prompt_char_limit: int | None = None,
     resolve_name: Any = None,
     inject: Any = None,
     modality: str = "video",
@@ -872,12 +872,15 @@ async def _setup_and_submit(
     music path passes its own resolver + `_inject_music_inputs` so the
     prompt cap can differ from the video cap without a second copy of the
     whole submit flow.
+
+    `prompt_char_limit` is the route-level cap (None for image/video, where
+    the resolved model's own `prompt_char_limit` below is authoritative).
     """
 
     prompt = (body.get("prompt") or "").strip()
     if not prompt:
         return None, web.json_response({"code": 400, "msg": "prompt is required"}, status=400)
-    if len(prompt) > prompt_char_limit:
+    if prompt_char_limit is not None and len(prompt) > prompt_char_limit:
         return None, web.json_response(
             {"code": 400, "msg": f"prompt exceeds {prompt_char_limit} characters"},
             status=400,
@@ -909,6 +912,18 @@ async def _setup_and_submit(
                 {"code": 400, "msg": exc.message, "fail_code": exc.code},
                 status=400,
             )
+
+    # Model-scoped cap first: the image/video routes have no route-level cap,
+    # and the manifest advertises this exact per-model limit to the app.
+    if spec is not None and len(prompt) > spec.prompt_char_limit:
+        return None, web.json_response(
+            {
+                "code": 400,
+                "msg": f"prompt exceeds {spec.prompt_char_limit} characters",
+                "fail_code": "PROMPT_TOO_LONG",
+            },
+            status=400,
+        )
 
     if modality == "music":
         score = str(body.get("score", "") or "")
@@ -1040,16 +1055,6 @@ async def _setup_and_submit(
                         error_code, "Request is not supported by this model."
                     ),
                     "fail_code": error_code,
-                },
-                status=400,
-            )
-
-        if len(prompt) > spec.prompt_char_limit:
-            return None, web.json_response(
-                {
-                    "code": 400,
-                    "msg": f"prompt exceeds {spec.prompt_char_limit} characters",
-                    "fail_code": "PROMPT_TOO_LONG",
                 },
                 status=400,
             )
@@ -1189,7 +1194,7 @@ async def _create_task_handler(
     request: web.Request,
     default_workflow: str,
     body: dict[str, Any] | None = None,
-    prompt_char_limit: int = 3000,
+    prompt_char_limit: int | None = None,
     resolve_name: Any = None,
     inject: Any = None,
     modality: str = "video",
