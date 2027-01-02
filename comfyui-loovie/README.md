@@ -52,6 +52,7 @@ Workflows shipped (one JSON per file under `workflows/`):
 | Video | `hyperflow-h3-flash-{t2v,i2v,fl2v,ref2v}-{fast,flash,hq}` | HyperFlow H3 Flash (needs ComfyUI-GGUF) |
 | Video | `singularity-v3-{t2v,ref2v}-turbo-fusion` | Singularity V3 × 10ErosMax H3 merge with baked TurboFusion 8-step |
 | Video | `pika-flex-ref2v-codecopsd{,-extra,-video}` | Pika H3 Flex reference-to-video with CodecOPSD token pruning (needs ComfyUI-CodecOPSD) |
+| Video | `pika-flex-extend-{official,turbo,hd}`, `pika-flex-extend-ref2v-{official,turbo,hd}` | Pika H3 Flex extend with audio context, optionally with image references |
 | Video | `longcat-avatar-1-6-distilled` | LongCat Video Avatar 1.6 audio-driven talking video (needs ComfyUI-LongCat-Avatar) |
 
 The capabilities manifest is built dynamically from the workflows you

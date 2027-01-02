@@ -326,6 +326,36 @@ workflows:
     description: "Pika H3 Flex, 4-step turbo text-to-video."
     max_wait_seconds: 1800
 
+  pika-flex-extend-official:
+    file: "workflows/pika-flex-extend-official.json"
+    description: "Pika H3 Flex, official 6-step extend: continue a source clip with its audio."
+    max_wait_seconds: 1800
+
+  pika-flex-extend-ref2v-official:
+    file: "workflows/pika-flex-extend-ref2v-official.json"
+    description: "Pika H3 Flex Ref2VA, official 6-step extend with image references."
+    max_wait_seconds: 1800
+
+  pika-flex-extend-turbo:
+    file: "workflows/pika-flex-extend-turbo.json"
+    description: "Pika H3 Flex, 4-step turbo extend: continue a source clip with its audio."
+    max_wait_seconds: 1800
+
+  pika-flex-extend-ref2v-turbo:
+    file: "workflows/pika-flex-extend-ref2v-turbo.json"
+    description: "Pika H3 Flex Ref2VA, 4-step turbo extend with image references."
+    max_wait_seconds: 1800
+
+  pika-flex-extend-hd:
+    file: "workflows/pika-flex-extend-hd.json"
+    description: "Pika H3 Flex HD, 8-step extend: continue a source clip with its audio."
+    max_wait_seconds: 1800
+
+  pika-flex-extend-ref2v-hd:
+    file: "workflows/pika-flex-extend-ref2v-hd.json"
+    description: "Pika H3 Flex Ref2VA HD, 8-step extend with image references."
+    max_wait_seconds: 1800
+
   pika-flex-i2v-turbo:
     file: "workflows/pika-flex-i2v-turbo.json"
     description: "Pika H3 Flex, 4-step turbo image-to-video."

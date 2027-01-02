@@ -26,6 +26,7 @@ from .loovie_sfx_input import LoovieSfxInput
 from .loovie_speech_input import LoovieSpeechInput
 from .loovie_text_input import LoovieTextInput
 from .loovie_video_edit import LoovieVideoEdit
+from .loovie_video_extend import LoovieVideoExtend
 from .loovie_video_input import LoovieVideoInput
 from .loovie_video_settings import LoovieVideoSettings
 from .loovie_voxcpm_tts import LoovieVoxCPMTTS
@@ -43,6 +44,7 @@ NODE_CLASS_MAPPINGS: dict[str, type] = {
     "LoovieVideoSettings": LoovieVideoSettings,
     "LoovieVideoInput": LoovieVideoInput,
     "LoovieVideoEdit": LoovieVideoEdit,
+    "LoovieVideoExtend": LoovieVideoExtend,
     "LoovieReferenceSheet": LoovieReferenceSheet,
     "LoovieReferenceVideoInput": LoovieReferenceVideoInput,
     "LoovieAudioGate": LoovieAudioGate,
@@ -66,6 +68,7 @@ NODE_DISPLAY_NAME_MAPPINGS: dict[str, str] = {
     "LoovieVideoSettings": "Loovie Video Settings",
     "LoovieVideoInput": "Loovie Video Input",
     "LoovieVideoEdit": "Loovie Video Edit",
+    "LoovieVideoExtend": "Loovie Video Extend",
     "LoovieReferenceSheet": "Loovie Reference Sheet",
     "LoovieReferenceVideoInput": "Loovie Reference Video Input",
     "LoovieAudioGate": "Loovie Audio Gate",

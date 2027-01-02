@@ -377,7 +377,7 @@ exposes the operations as modes so the app can gate them per model:
 | `ref2v` | `reference_image_urls` | Ingredients: characters, props and locations composed into the shot. The reference implementation applies the Ingredients IC-LoRA; the app sends the individual images. |
 | `edit` | `source_video_url` | Full-clip restyle. `source_strength` trades fidelity for freedom. |
 | `retake` | `source_video_url`, `retake_start_seconds`, `retake_duration_seconds` | Regenerate one time window; the rest of the clip is preserved. |
-| `extend` | `source_video_url`, `extend_side`, `duration`, `context_seconds` | Continue the clip before or after the source. `duration` is the length added, not the final total. |
+| `extend` | `source_video_url`, `extend_side`, `duration`, `context_seconds`, optional `reference_image_urls` on models advertising `extendMaxReferenceImages` | Continue the clip before or after the source. `duration` is the length added, not the final total. Image references can introduce or continue characters in the extension (Pika H3 Flex uses its Ref2VA graph). |
 | `motion` | `start_frame_url`, `reference_video_urls` (one) | Follow the reference clip's motion from the start frame. |
 | `upscale` | `source_video_url`, `resolution` | Enlarge the source to a target from `upscaleResolutions` (2× on the reference LTX 2.5 graph), keeping the source audio. |
 
@@ -388,8 +388,9 @@ stronger lock on the move; the reference implementation uses prompt language
 only. A model with source-video modes advertises `maxSourceVideoSeconds`;
 retake and extend also advertise their per-request windows.
 
-Source-video modes reject `start_frame_url`, `end_frame_url` and
-`reference_image_urls` (except `motion`, which requires a start frame). Use
+Source-video modes reject `start_frame_url` and `end_frame_url`. They reject
+`reference_image_urls` except `extend` on models that advertise
+`extendMaxReferenceImages` (up to that many images). Use
 `SOURCE_VIDEO_REQUIRED`, `SOURCE_VIDEO_UNSUPPORTED`, `REFERENCE_VIDEO_REQUIRED`,
 `REFERENCE_VIDEO_UNSUPPORTED`,
 `RETAKE_RANGE_INVALID`, `EXTEND_SIDE_INVALID`, `CONTEXT_UNSUPPORTED`,

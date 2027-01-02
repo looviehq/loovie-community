@@ -248,7 +248,11 @@ The downloader skips files that are already present, so it is safe to re-run aft
   `minimax_h3_video_vae_fp16.safetensors`,
   `minimax_h3_audio_vae_fp32.safetensors`, and the Pika adapters
   (`pika_h3_flex_fl2va/ref2va_comfy_bf16`, turbo 4-step, HD 8-step; ~2–4 GB).
-- **Modes:** t2v, i2v, fl2v, ref2v (up to 9 images, 3 videos, 3 audio clips).
+- **Modes:** t2v, i2v, fl2v, ref2v (up to 9 images, 3 videos, 3 audio clips),
+  and extend. Extend continues a source clip at its end with the last frames
+  and their audio anchored through `MiniMaxH3AddGuide`; reference images are
+  supported on extend through the Ref2VA adapters (up to 9 images), so a
+  referenced character can enter in the continuation.
   Local output is 384p / 480p / 540p / 768p (16:9, 9:16, 4:3, 3:4, 1:1),
   5–15 s, 24 fps, `17n + 5` frames, with audio.
 - **Variants:** Pika's official 6-step, a 4-step turbo distill (draft quality),
@@ -260,7 +264,10 @@ The downloader skips files that are already present, so it is safe to re-run aft
   recommended; Pika's own reference run used ~66–69 GB on an H100 for a 5 s
   480p clip, and 9 references add several GB.
 - **ComfyUI:** shipped `pika-flex-{t2v,i2v,fl2v,ref2v}-{official,turbo}.json`
-  and `pika-flex-{t2v,i2v,fl2v,ref2v}-hd.json`. The official adapters come from
+  and `pika-flex-{t2v,i2v,fl2v,ref2v}-hd.json`, plus
+  `pika-flex-extend-{official,turbo,hd}.json` (FL2VA) and
+  `pika-flex-extend-ref2v-{official,turbo,hd}.json` (Ref2VA with reference
+  images). The official adapters come from
   `Comfy-Org/MiniMax-H3`; the turbo/HD adapters come from
   `Pika-Labs/Pika-H3-Flex-Turbo-LoRA`.
 

@@ -85,7 +85,7 @@ The Loovie app speaks these capability modes. The "Reference workflow" column sh
 | Reference → single‑shot video | `ref2v` | LTX 2.5 ingredients fast (**shipped**; up to 4 references); Pika H3 Flex official / turbo (**shipped**; up to 9 images + 3 reference audio clips); HyperFlow H3 Flash (**shipped**; up to 9 images + 3 reference audio clips) |
 | Video edit | `edit` | LTX 2.5 fast (**shipped**; full-clip restyle) |
 | Video retake | `retake` | LTX 2.5 fast (**shipped**; regenerate a time window) |
-| Video extend | `extend` | LTX 2.5 fast (**shipped**; start or end continuation) |
+| Video extend | `extend` | LTX 2.5 fast (**shipped**; start or end continuation); Pika H3 Flex (**shipped**; end continuation with optional image references) |
 | Motion control | `motion` | LTX 2.5 fast (**shipped**; follows a reference clip) |
 | Video upscale | `upscale` | LTX 2.5 fast (**shipped**; 2× latent upscale + refine, keeps source audio) |
 | Long-form story (optional extension) | `models.stories` | H3 Motion Context Story (**optional**; external `ComfyUI-H3-Motion-Context` + local vision LLM; see [`docs/H3-STORY.md`](docs/H3-STORY.md)) |
