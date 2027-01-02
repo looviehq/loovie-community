@@ -91,7 +91,8 @@ async def test_video_tool_schema_reflects_source_and_reference_modes(make_app) -
     ):
         assert field in props, field
     assert props["camera_motion"]["enum"] == ["dolly_in", "pan_left", "static"]
-    assert props["duration"]["enum"] == [4, 5, 6, 8]
+    # Generation lengths (4, 5, 6, 8) plus every whole second an extend may add.
+    assert props["duration"]["enum"] == list(range(1, 13))
 
 
 async def test_image_only_schema_omits_reference_fields(make_app) -> None:

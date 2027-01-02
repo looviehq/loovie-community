@@ -300,6 +300,97 @@ def test_video_source_mode_rejects_frames(caps: Capabilities) -> None:
     )
 
 
+def test_video_extend_accepts_references_when_advertised(caps: Capabilities) -> None:
+    model = validate_video(
+        VideoCreateRequest(
+            prompt="x",
+            model="pika-h3-flex",
+            mode="extend",
+            source_video_url="https://x/a.mp4",
+            reference_image_urls=["https://x/ref.png"],
+        ),
+        caps,
+    )
+    assert model.id == "pika-h3-flex"
+
+
+def test_video_extend_reference_budget_enforced(caps: Capabilities) -> None:
+    expect(
+        "REFERENCES_UNSUPPORTED",
+        validate_video,
+        VideoCreateRequest(
+            prompt="x",
+            model="pika-h3-flex",
+            mode="extend",
+            source_video_url="https://x/a.mp4",
+            reference_image_urls=[f"https://x/{i}.png" for i in range(3)],
+        ),
+        caps,
+    )
+
+
+def test_video_extend_references_rejected_when_not_advertised(caps: Capabilities) -> None:
+    expect(
+        "REFERENCES_UNSUPPORTED",
+        validate_video,
+        VideoCreateRequest(
+            prompt="x",
+            model="ltx-2.5",
+            mode="extend",
+            source_video_url="https://x/a.mp4",
+            reference_image_urls=["https://x/ref.png"],
+        ),
+        caps,
+    )
+
+
+@pytest.mark.parametrize("duration", [1, 7, 12])
+def test_video_extend_uses_its_own_duration_limit(caps: Capabilities, duration: int) -> None:
+    # The model generates 5 or 8 s clips; an extend adds anything up to 12 s.
+    validate_video(
+        VideoCreateRequest(
+            prompt="x",
+            model="pika-h3-flex",
+            mode="extend",
+            source_video_url="https://x/a.mp4",
+            duration=duration,
+        ),
+        caps,
+    )
+
+
+@pytest.mark.parametrize("duration", [0, 13])
+def test_video_extend_duration_out_of_range(caps: Capabilities, duration: int) -> None:
+    expect(
+        "DURATION_UNSUPPORTED",
+        validate_video,
+        VideoCreateRequest(
+            prompt="x",
+            model="pika-h3-flex",
+            mode="extend",
+            source_video_url="https://x/a.mp4",
+            duration=duration,
+        ),
+        caps,
+    )
+
+
+def test_video_extend_rejects_frames(caps: Capabilities) -> None:
+    expect(
+        "SOURCE_VIDEO_UNSUPPORTED",
+        validate_video,
+        VideoCreateRequest(
+            prompt="x",
+            model="pika-h3-flex",
+            mode="extend",
+            source_video_url="https://x/a.mp4",
+            start_frame_url="https://x/b.png",
+            reference_image_urls=["https://x/ref.png"],
+        ),
+        caps,
+    )
+
+
 def test_video_retake_requires_range(caps: Capabilities) -> None:
     expect(
         "RETAKE_RANGE_INVALID",
