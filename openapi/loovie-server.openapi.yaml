@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Loovie BYO Server Contract
-  version: 1.1.0
+  version: 1.2.0
   summary: >-
     The HTTP contract a third-party server implements to be drivable by the
     Loovie mobile app.
@@ -221,8 +221,9 @@ components:
         `reference_image_urls`, excludes first/last frames on models that say
         so); `edit` = full-clip video-to-video restyle from `source_video_url`;
         `retake` = regenerate a time window of `source_video_url`; `extend` =
-        continue `source_video_url` at the start or end; `motion` = follow a
-        reference video from a start frame; `upscale` = enlarge
+        continue `source_video_url` at the start or end, optionally with image
+        references on models that advertise `extendMaxReferenceImages`; `motion`
+        = follow a reference video from a start frame; `upscale` = enlarge
         `source_video_url` to `resolution` (bounded by `upscaleResolutions` and
         `maxUpscaleFactor`).
     CameraMotion:
@@ -542,6 +543,13 @@ components:
           description: >-
             Longest extension `extend` can add in one request. Omit when the
             model does not support extend.
+        extendMaxReferenceImages:
+          type: integer
+          minimum: 0
+          description: >-
+            Images accepted by `extend` in `reference_image_urls` alongside
+            `source_video_url` (for example Pika H3 Flex extend's Ref2VA graph).
+            Omit or set 0 when `extend` takes no image references.
         maxContextSeconds:
           type: integer
           minimum: 1
@@ -1496,10 +1504,12 @@ components:
             type: string
             format: uri
           description: >-
-            Images for `ref2v`. Capped by `maxReferenceImages`. Mutually
-            exclusive with first/last frames when `referencesExcludeFrames` is
-            true (H3). On LTX 2.5 these are ingredient images: the reference
-            implementation tiles them into one reference sheet.
+            Images for `ref2v`, capped by `maxReferenceImages`, or for `extend`
+            on models advertising `extendMaxReferenceImages`, capped by that
+            field. Mutually exclusive with first/last frames when
+            `referencesExcludeFrames` is true (H3). On LTX 2.5 these are
+            ingredient images: the reference implementation tiles them into one
+            reference sheet.
         reference_audio_urls:
           type: array
           items:
@@ -1520,7 +1530,8 @@ components:
           description: >-
             Source clip for `edit`, `retake` and `extend`. Capped by the model's
             `maxSourceVideoSeconds`. Mutually exclusive with first/last frames
-            and image references.
+            and, except for `extend` on models advertising
+            `extendMaxReferenceImages`, image references.
         reference_video_urls:
           type: array
           items:

@@ -174,6 +174,13 @@ class ModelSpec:
     retake_max_duration_seconds: int = 0
     extend_max_duration_seconds: int = 0
     max_context_seconds: int = 0
+    # Reference images accepted by `extend` in addition to the source clip.
+    # 0 = extend takes no image references. `extend_reference_workflows`
+    # supplies the Ref2VA graph used when references are present; requests
+    # without references keep using the model's ordinary `(extend, variant)`
+    # workflow.
+    extend_max_reference_images: int = 0
+    extend_reference_workflows: Mapping[tuple[str, str], str] = field(default_factory=dict)
     # Upscale targets and the largest factor the model can apply.
     upscale_resolutions: tuple[str, ...] = ()
     max_upscale_factor: int = 0
@@ -362,8 +369,8 @@ def _ltx25() -> ModelSpec:
 def _pika() -> ModelSpec:
     """MiniMax H3 with Pika's recipes as model-scoped variants.
 
-    The 8-step HD recipe is FL2VA-only and takes no references, so it narrows
-    those capabilities on the variant instead of being a separate model.
+    The 8-step HD adapter is published for FL2VA only. The HD reference graphs
+    (ref2v, and extend with images) load it on the Ref2VA checkpoint.
     """
 
     model_id = "pika-flex"
@@ -407,14 +414,17 @@ def _pika() -> ModelSpec:
             draft=True,
         ),
     )
-    modes = ("t2v", "i2v", "fl2v", "ref2v")
+    modes = ("t2v", "i2v", "fl2v", "ref2v", "extend")
     workflows: dict[tuple[str, str], str] = {}
+    extend_reference_workflows: dict[tuple[str, str], str] = {}
     for variant in variants:
         suffix = variant.workflow_suffix or variant.id
         for mode in modes:
             if variant.capabilities is not None and mode not in variant.capabilities:
                 continue
             workflows[(mode, variant.id)] = f"{model_id}-{mode}-{suffix}"
+            if mode == "extend":
+                extend_reference_workflows[(mode, variant.id)] = f"{model_id}-extend-ref2v-{suffix}"
     return ModelSpec(
         id=model_id,
         modality="video",
@@ -423,6 +433,7 @@ def _pika() -> ModelSpec:
         capabilities=modes,
         variants=variants,
         workflows=workflows,
+        extend_reference_workflows=extend_reference_workflows,
         resolutions=("384p", "480p", "540p", "768p"),
         aspect_ratios=("auto", "16:9", "9:16", "1:1", "4:3", "3:4"),
         durations=tuple(range(5, 16)),
@@ -440,11 +451,21 @@ def _pika() -> ModelSpec:
         audio=AUDIO_ALWAYS,
         frame_step=17,
         frame_offset=5,
+        # Extend continues a source clip with 17n+5 grid context and Pika's
+        # native audio. The H3 single-pass trained ceiling is ~362 frames, so
+        # the per-request extension is capped at 12 s. Requests may ask for up
+        # to 3 s of context, but the guide window stops at 56 frames (2.33 s).
+        # The saved file holds the new footage only, so callers never trim by
+        # `context_seconds`. Reference images run on the Ref2VA checkpoint with
+        # the same guide conditioning.
+        max_source_video_seconds=15,
+        min_source_video_seconds=3,
+        extend_max_duration_seconds=12,
+        max_context_seconds=3,
+        extend_max_reference_images=9,
         # H3 ref2va hands the model numbered `ref_image_N` entries and the
         # tokenizer labels them `<Picture N>`, so the prompt names references by
-        # ordinal. Speech only exists inside `<d>` blocks. HD takes no
-        # references, but it is the same H3 stack and the dialect costs nothing
-        # to declare, so a variant that gains refs inherits the right one.
+        # ordinal. Speech only exists inside `<d>` blocks.
         reference_dialect="minimax-h3",
         dialogue_syntax="h3",
         # Qwen3-VL-32B (262k-token context) leaves the 3000 default far short.
@@ -452,7 +473,7 @@ def _pika() -> ModelSpec:
         vram_gb=24,
         recommended_vram_gb=32,
         residency_group="h3-fl2va",
-        residency_by_mode={"ref2v": "h3-ref2va"},
+        residency_by_mode={"ref2v": "h3-ref2va", "extend-references": "h3-ref2va"},
         legacy_variants={"fast": "turbo", "pro": "official"},
         min_comfyui="0.43.0",
     )
@@ -1017,6 +1038,14 @@ def _filter_to_available(spec: ModelSpec, registered: set[str]) -> ModelSpec | N
         for key, name in spec.workflows.items()
         if key[0] in modes and any(v.id == key[1] for v in variants) and name in registered
     }
+    extend_reference_workflows = {
+        key: name
+        for key, name in spec.extend_reference_workflows.items()
+        if key[0] in modes
+        and key[0] in SOURCE_VIDEO_MODES
+        and any(v.id == key[1] for v in variants)
+        and name in registered
+    }
     supports_score = spec.supports_score and any(
         variant.accepts_score and any((mode, variant.id) in workflows for mode in modes)
         for variant in variants
@@ -1026,6 +1055,10 @@ def _filter_to_available(spec: ModelSpec, registered: set[str]) -> ModelSpec | N
         capabilities=modes,
         variants=variants,
         workflows=workflows,
+        extend_reference_workflows=extend_reference_workflows,
+        extend_max_reference_images=(
+            spec.extend_max_reference_images if extend_reference_workflows else 0
+        ),
         supports_score=supports_score,
         supports_cover=(
             spec.supports_cover
@@ -1251,6 +1284,8 @@ def model_descriptor(spec: ModelSpec, *, default: bool) -> dict[str, Any]:
             descriptor["retakeMaxDurationSeconds"] = spec.retake_max_duration_seconds
         if spec.extend_max_duration_seconds and "extend" in spec.capabilities:
             descriptor["extendMaxDurationSeconds"] = spec.extend_max_duration_seconds
+        if spec.extend_max_reference_images and "extend" in spec.capabilities:
+            descriptor["extendMaxReferenceImages"] = spec.extend_max_reference_images
         if spec.max_context_seconds and (
             "retake" in spec.capabilities or "extend" in spec.capabilities
         ):
@@ -1383,6 +1418,7 @@ def resolve_workflow(
     variant_id: str | None,
     default_model_id: str | None,
     audio_cover: bool = False,
+    has_reference_images: bool = False,
 ) -> tuple[ModelSpec | None, VariantSpec | None, str | None]:
     """Resolve a request to (model, variant, workflow name).
 
@@ -1417,13 +1453,20 @@ def resolve_workflow(
         raise LookupError("VARIANT_UNSUPPORTED")
     if variant.capabilities is not None and mode not in variant.capabilities:
         raise LookupError("MODE_UNSUPPORTED")
+    if mode == "extend" and has_reference_images:
+        workflow = spec.extend_reference_workflows.get((mode, variant.id))
+        if not workflow:
+            raise LookupError("REFERENCES_UNSUPPORTED")
+        return spec, variant, workflow
     workflow = spec.workflows.get((mode, variant.id))
     if not workflow:
         raise LookupError("VARIANT_UNSUPPORTED")
     return spec, variant, workflow
 
 
-def residency_group(spec: ModelSpec, mode: str) -> str:
+def residency_group(spec: ModelSpec, mode: str, *, has_reference_images: bool = False) -> str:
+    if mode == "extend" and has_reference_images:
+        return spec.residency_by_mode.get("extend-references", spec.residency_group)
     return spec.residency_by_mode.get(mode, spec.residency_group)
 
 
@@ -1549,9 +1592,20 @@ def validate_request_values(
             )
             if seconds <= 0 or seconds > upper:
                 return "DURATION_UNSUPPORTED"
-        # Source-video modes carry no first/last-frame or reference-image
-        # conditioning in this reference implementation.
-        if mode in SOURCE_VIDEO_MODES and (has_start_frame or has_end_frame or reference_count > 0):
+        # Source-video modes reject first/last frames. Reference images are
+        # accepted by `extend` only on models that advertise
+        # `extendMaxReferenceImages`.
+        if mode in SOURCE_VIDEO_MODES and (has_start_frame or has_end_frame):
+            return "REFERENCES_UNSUPPORTED"
+        if (
+            mode in SOURCE_VIDEO_MODES
+            and reference_count > 0
+            and (
+                mode != "extend"
+                or not spec.extend_max_reference_images
+                or reference_count > spec.extend_max_reference_images
+            )
+        ):
             return "REFERENCES_UNSUPPORTED"
 
     if spec.modality == "music":
@@ -1610,7 +1664,9 @@ def validate_request_values(
         return "AUDIO_UNSUPPORTED"
 
     max_refs = (
-        variant.max_reference_images
+        spec.extend_max_reference_images
+        if mode == "extend"
+        else variant.max_reference_images
         if variant.max_reference_images is not None
         else (spec.max_reference_images or spec.reference_count)
     )

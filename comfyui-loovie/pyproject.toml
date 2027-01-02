@@ -116,6 +116,7 @@ omit = [
   "src/comfyui_loovie/nodes/loovie_text_input.py",
   "src/comfyui_loovie/nodes/loovie_video_input.py",
   "src/comfyui_loovie/nodes/loovie_video_edit.py",
+  "src/comfyui_loovie/nodes/loovie_video_extend.py",
   "src/comfyui_loovie/nodes/loovie_reference_sheet.py",
   "src/comfyui_loovie/nodes/loovie_video_settings.py",
   "src/comfyui_loovie/nodes/loovie_audio_gate.py",

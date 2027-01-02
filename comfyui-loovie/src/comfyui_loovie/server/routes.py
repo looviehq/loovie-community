@@ -413,6 +413,17 @@ def _inject_inputs(workflow: dict[str, Any], body: dict[str, Any]) -> None:
                 inputs["extend_side"] = str(body.get("extend_side", "end") or "end")
                 inputs["mode"] = mode or "edit"
 
+        elif cls == "LoovieVideoExtend":
+            # No fps or frame cap: the node reads the source's own rate and
+            # decodes only the window it needs. Omitted values keep the graph's
+            # defaults.
+            inputs["video_url"] = source_video
+            if body.get("duration"):
+                inputs["duration_seconds"] = float(body["duration"])
+            if body.get("context_seconds") is not None:
+                inputs["context_seconds"] = float(str(body["context_seconds"]))
+            inputs["extend_side"] = str(body.get("extend_side") or "end").lower()
+
         elif cls == "LTXVAddGuide" and strength is not None:
             inputs["strength"] = float(strength)
 
@@ -684,6 +695,9 @@ def _resolve_model_request(
     default_spec = default_model(specs, manager.config, modality)
     mode = _request_mode(body, modality)
     audio_cover = modality == "music" and bool(str(body.get("audio_url", "") or "").strip())
+    has_reference_images = bool(
+        [url for url in (body.get("reference_image_urls") or []) if str(url).strip()]
+    )
 
     try:
         spec, variant, workflow = resolve_workflow(
@@ -693,6 +707,7 @@ def _resolve_model_request(
             variant_id=str(body.get("variant", "") or ""),
             default_model_id=default_spec.id if default_spec is not None else None,
             audio_cover=audio_cover,
+            has_reference_images=has_reference_images,
         )
     except LookupError as exc:
         raise ModelRequestError(str(exc) or "MODE_UNSUPPORTED") from None
@@ -1073,7 +1088,9 @@ async def _setup_and_submit(
         if spec.max_source_video_seconds:
             body["_loovie_max_source_video_seconds"] = spec.max_source_video_seconds
 
-        _ensure_resident_group(residency_group(spec, mode), spec)
+        _ensure_resident_group(
+            residency_group(spec, mode, has_reference_images=reference_count > 0), spec
+        )
 
     # `auto` is a client-facing shape (keep the source), not a concrete canvas
     # value. Resolve it before injection so a remix never reaches ComfyUI with
@@ -1361,7 +1378,8 @@ async def create_video(request: web.Request) -> web.Response:
     )
     extend_requested = bool(body.get("extend_side"))
 
-    if source_video and references:
+    request_mode = _request_mode(body, "video")
+    if source_video and references and request_mode != "extend":
         return web.json_response(
             {
                 "code": 400,
