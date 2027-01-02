@@ -25,6 +25,7 @@ def test_manifest_parses_all_groups() -> None:
 
     h3 = caps.models.ss_videos[0]
     assert h3.max_reference_audios == 2
+    assert h3.extend_max_reference_images == 2
     assert h3.references_exclude_frames is True
     assert h3.audio == "optional"
     assert [v.id for v in h3.variants] == ["official", "turbo"]

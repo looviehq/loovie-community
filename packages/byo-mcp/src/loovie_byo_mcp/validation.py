@@ -213,8 +213,24 @@ def _validate_video_references(
                 "REFERENCES_UNSUPPORTED",
                 "This model excludes first/last frames when reference images are used.",
             )
+    elif mode == "extend" and images:
+        if model.extend_max_reference_images <= 0:
+            _fail(
+                "REFERENCES_UNSUPPORTED",
+                "This model does not accept reference images on extend.",
+            )
+        if len(images) > model.extend_max_reference_images:
+            _fail(
+                "REFERENCES_UNSUPPORTED",
+                f"This model accepts at most {model.extend_max_reference_images} reference "
+                f"images on extend; got {len(images)}.",
+            )
     elif images:
-        _fail("REFERENCES_UNSUPPORTED", "reference_image_urls are only valid in ref2v mode.")
+        _fail(
+            "REFERENCES_UNSUPPORTED",
+            "reference_image_urls are only valid in ref2v mode, or extend on models that "
+            "advertise extendMaxReferenceImages.",
+        )
     if mode != "ref2v" and audios:
         _fail("REFERENCE_AUDIO_UNSUPPORTED", "reference_audio_urls are only valid in ref2v mode.")
 
@@ -247,10 +263,15 @@ def _validate_video_mode_fields(
     if mode in _SOURCE_MODES:
         if not request.source_video_url:
             _fail("SOURCE_VIDEO_REQUIRED", f"mode {mode!r} requires source_video_url.")
-        if request.start_frame_url or request.end_frame_url or request.reference_image_urls:
+        if request.start_frame_url or request.end_frame_url:
             _fail(
                 "SOURCE_VIDEO_UNSUPPORTED",
-                "Source-video modes reject first/last frames and image references.",
+                "Source-video modes reject first/last frames.",
+            )
+        if request.reference_image_urls and mode != "extend":
+            _fail(
+                "SOURCE_VIDEO_UNSUPPORTED",
+                "Only extend accepts image references alongside a source video.",
             )
     elif request.source_video_url:
         _fail(

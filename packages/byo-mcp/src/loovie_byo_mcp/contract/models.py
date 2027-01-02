@@ -90,6 +90,7 @@ class VideoModel(ContractModel):
     min_source_video_seconds: float | None = None
     retake_max_duration_seconds: float | None = None
     extend_max_duration_seconds: float | None = None
+    extend_max_reference_images: int = 0
     max_context_seconds: float | None = None
     camera_motions: list[str] = Field(default_factory=list)
     supports_keep_original_audio: bool = False

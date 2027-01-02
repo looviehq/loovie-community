@@ -372,7 +372,10 @@ class Toolset:
         ratios = _union(r for m in models for r in m.aspect_ratios)
         durations = _union(d for m in models for d in m.durations)
         max_prompt = max((m.prompt_char_limit or 3000 for m in models), default=3000)
-        max_ref_images = max((m.max_reference_images for m in models), default=0)
+        max_ref_images = max(
+            (max(m.max_reference_images, m.extend_max_reference_images) for m in models),
+            default=0,
+        )
         max_ref_audios = max((m.max_reference_audios for m in models), default=0)
         max_ref_videos = max((m.max_reference_videos for m in models), default=0)
         has_motion = "motion" in all_modes
@@ -406,7 +409,9 @@ class Toolset:
                 "description": (
                     "t2v text-to-video; i2v image-to-video; fl2v first+last frame; "
                     "ref2v reference-driven; edit/retake/extend/motion/upscale operate "
-                    "on a source video. Per-model availability is in the description."
+                    "on a source video. extend also takes reference_image_urls on models "
+                    "advertising extendMaxReferenceImages. Per-model availability is in "
+                    "the description."
                 ),
             }
         if variants:
@@ -442,7 +447,10 @@ class Toolset:
                 "type": "array",
                 "items": {"type": "string"},
                 "maxItems": max_ref_images,
-                "description": "Reference images for ref2v.",
+                "description": (
+                    "Reference images for ref2v, or for extend on models that advertise "
+                    "extendMaxReferenceImages."
+                ),
             }
         if max_ref_audios > 0:
             props["reference_audio_urls"] = {
