@@ -17,6 +17,8 @@ from comfyui_loovie.models import (
     resolve_workflow,
     validate_request_values,
 )
+from comfyui_loovie.nodes import NODE_CLASS_MAPPINGS
+from comfyui_loovie.nodes.loovie_video_extend import LoovieVideoExtend, LoovieVideoExtendTrim
 from comfyui_loovie.server.routes import _inject_inputs, _request_mode
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -226,13 +228,38 @@ def test_injection_populates_the_h3_extend_node_and_reference_slots() -> None:
     assert extend["duration_seconds"] == 5.0
     assert extend["context_seconds"] == 1.5
     assert extend["extend_side"] == "start"
-    assert extend["max_frames"] == 360
+    # The node reads the source's own rate and window; nothing to inject.
+    assert "max_frames" not in extend
+    assert "fps" not in extend
     assert workflow["12"]["inputs"]["image_url_1"] == "https://example.com/ref.png"
     assert workflow["40"]["inputs"]["length"] == ["60", 2]
     assert workflow["43"]["inputs"]["conditioning"] == ["61", 0]
     assert workflow["61"]["inputs"]["image"] == ["60", 0]
     assert workflow["61"]["inputs"]["audio"] == ["60", 1]
     assert workflow["61"]["inputs"]["frame_idx"] == ["60", 3]
+
+
+def test_injection_keeps_the_graph_defaults_for_omitted_values() -> None:
+    workflow = json.loads((WORKFLOW_DIR / "pika-flex-extend-official.json").read_text())
+    _inject_inputs(
+        workflow,
+        {"mode": "extend", "prompt": "x", "source_video_url": "https://example.com/source.mp4"},
+    )
+    extend = workflow["60"]["inputs"]
+    assert extend["duration_seconds"] == 5.0
+    assert extend["context_seconds"] == 1.0
+    assert extend["extend_side"] == "end"
+
+
+def test_extend_node_outputs_match_the_graph_links() -> None:
+    assert LoovieVideoExtend.RETURN_NAMES[2:] == (
+        "TOTAL_FRAMES",
+        "GUIDE_FRAME_INDEX",
+        "KEEP_START",
+        "KEEP_FRAMES",
+    )
+    assert len(LoovieVideoExtend.RETURN_TYPES) == len(LoovieVideoExtend.RETURN_NAMES)
+    assert NODE_CLASS_MAPPINGS["LoovieVideoExtendTrim"] is LoovieVideoExtendTrim
 
 
 @pytest.mark.parametrize(
@@ -250,6 +277,16 @@ def test_pika_extend_workflows_have_required_nodes_and_links(name: str, conditio
     workflow = json.loads((WORKFLOW_DIR / name).read_text())
     classes = {node["class_type"] for node in workflow.values()}
     assert {"LoovieVideoExtend", "MiniMaxH3AddGuide", conditioner, "SaveVideo"} <= classes
+    # The saved file must go through the trim, or it replays the context.
+    assert workflow["62"]["class_type"] == "LoovieVideoExtendTrim"
+    assert workflow["62"]["inputs"] == {
+        "images": ["46", 0],
+        "audio": ["47", 0],
+        "keep_start": ["60", 4],
+        "keep_frames": ["60", 5],
+    }
+    assert workflow["48"]["inputs"]["images"] == ["62", 0]
+    assert workflow["48"]["inputs"]["audio"] == ["62", 1]
     for node_id, node in workflow.items():
         for input_name, value in node.get("inputs", {}).items():
             if isinstance(value, list) and len(value) == 2 and isinstance(value[0], str):

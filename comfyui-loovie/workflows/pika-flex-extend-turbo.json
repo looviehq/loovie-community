@@ -170,12 +170,12 @@
     "class_type": "CreateVideo",
     "inputs": {
       "images": [
-        "46",
+        "62",
         0
       ],
       "audio": [
-        "47",
-        0
+        "62",
+        1
       ],
       "fps": 24.0,
       "bit_depth": "auto",
@@ -226,11 +226,9 @@
     "class_type": "LoovieVideoExtend",
     "inputs": {
       "video_url": "",
-      "max_frames": 505,
       "duration_seconds": 5.0,
       "context_seconds": 1.0,
-      "extend_side": "end",
-      "fps": 24.0
+      "extend_side": "end"
     }
   },
   "61": {
@@ -263,6 +261,27 @@
       "frame_idx": [
         "60",
         3
+      ]
+    }
+  },
+  "62": {
+    "class_type": "LoovieVideoExtendTrim",
+    "inputs": {
+      "images": [
+        "46",
+        0
+      ],
+      "audio": [
+        "47",
+        0
+      ],
+      "keep_start": [
+        "60",
+        4
+      ],
+      "keep_frames": [
+        "60",
+        5
       ]
     }
   }

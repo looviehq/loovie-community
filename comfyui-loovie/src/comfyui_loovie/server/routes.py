@@ -392,7 +392,7 @@ def _inject_inputs(workflow: dict[str, Any], body: dict[str, Any]) -> None:
             for i, url in enumerate((reference_urls or image_urls)[:4], 1):
                 inputs[f"image_url_{i}"] = url
 
-        elif cls in ("LoovieVideoInput", "LoovieVideoEdit", "LoovieVideoExtend"):
+        elif cls in ("LoovieVideoInput", "LoovieVideoEdit"):
             inputs["video_url"] = (
                 motion_video if mode == "motion" else (source_video or motion_video)
             )
@@ -412,12 +412,17 @@ def _inject_inputs(workflow: dict[str, Any], body: dict[str, Any]) -> None:
                 inputs["context_seconds"] = float(body.get("context_seconds", 4) or 4)
                 inputs["extend_side"] = str(body.get("extend_side", "end") or "end")
                 inputs["mode"] = mode or "edit"
-            elif cls == "LoovieVideoExtend":
-                inputs["fps"] = float(fps)
-                inputs["duration_seconds"] = float(body.get("duration", 0) or 0)
-                if body.get("context_seconds") is not None:
-                    inputs["context_seconds"] = float(str(body.get("context_seconds")))
-                inputs["extend_side"] = str(body.get("extend_side", "end") or "end")
+
+        elif cls == "LoovieVideoExtend":
+            # No fps or frame cap: the node reads the source's own rate and
+            # decodes only the window it needs. Omitted values keep the graph's
+            # defaults.
+            inputs["video_url"] = source_video
+            if body.get("duration"):
+                inputs["duration_seconds"] = float(body["duration"])
+            if body.get("context_seconds") is not None:
+                inputs["context_seconds"] = float(str(body["context_seconds"]))
+            inputs["extend_side"] = str(body.get("extend_side") or "end").lower()
 
         elif cls == "LTXVAddGuide" and strength is not None:
             inputs["strength"] = float(strength)

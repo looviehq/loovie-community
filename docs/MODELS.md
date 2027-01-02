@@ -249,14 +249,19 @@ The downloader skips files that are already present, so it is safe to re-run aft
   `minimax_h3_audio_vae_fp32.safetensors`, and the Pika adapters
   (`pika_h3_flex_fl2va/ref2va_comfy_bf16`, turbo 4-step, HD 8-step; ~2–4 GB).
 - **Modes:** t2v, i2v, fl2v, ref2v (up to 9 images, 3 videos, 3 audio clips),
-  and extend. Extend continues a source clip at its end with the last frames
-  and their audio anchored through `MiniMaxH3AddGuide`; reference images are
-  supported on extend through the Ref2VA adapters (up to 9 images), so a
-  referenced character can enter in the continuation.
+  and extend. Extend continues a source clip before its start or after its end,
+  with the nearest frames and their audio anchored through `MiniMaxH3AddGuide`.
+  Sources of any frame rate are resampled to 24 fps. Up to 3 s of context can be
+  requested; the model reads at most 56 frames (2.33 s). The context is trimmed
+  from the result, so the file holds only the new footage. Its length is rounded
+  to whole 17-frame steps (5 s becomes 4.96 s). Extend also takes up to 9
+  reference images on the Ref2VA checkpoint, so a referenced character can enter
+  in the continuation.
   Local output is 384p / 480p / 540p / 768p (16:9, 9:16, 4:3, 3:4, 1:1),
   5–15 s, 24 fps, `17n + 5` frames, with audio.
 - **Variants:** Pika's official 6-step, a 4-step turbo distill (draft quality),
-  and an 8-step HD recipe (FL2VA; also wired to the ref2v graph). The reference graphs use
+  and an 8-step HD recipe (an FL2VA adapter, also used by the ref2v and
+  extend-with-references graphs). The reference graphs use
   `MiniMaxH3ImageToVideo` + `LoraLoaderModelOnly`; `ref2v` uses
   `MiniMaxH3ReferenceToVideo` through the `LoovieH3ReferenceToVideo` adapter
   so the graph carries exactly the references the request supplied (0–9).

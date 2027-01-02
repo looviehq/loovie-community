@@ -369,8 +369,8 @@ def _ltx25() -> ModelSpec:
 def _pika() -> ModelSpec:
     """MiniMax H3 with Pika's recipes as model-scoped variants.
 
-    The 8-step HD recipe is FL2VA-only and takes no references, so it narrows
-    those capabilities on the variant instead of being a separate model.
+    The 8-step HD adapter is published for FL2VA only. The HD reference graphs
+    (ref2v, and extend with images) load it on the Ref2VA checkpoint.
     """
 
     model_id = "pika-flex"
@@ -453,9 +453,11 @@ def _pika() -> ModelSpec:
         frame_offset=5,
         # Extend continues a source clip with 17n+5 grid context and Pika's
         # native audio. The H3 single-pass trained ceiling is ~362 frames, so
-        # the per-request extension is capped at 12 s and context at 3 s; the
-        # server uses a 22-56 frame guide window inside that limit. Reference
-        # images run on the Ref2VA checkpoint with the same guide conditioning.
+        # the per-request extension is capped at 12 s. Requests may ask for up
+        # to 3 s of context, but the guide window stops at 56 frames (2.33 s).
+        # The saved file holds the new footage only, so callers never trim by
+        # `context_seconds`. Reference images run on the Ref2VA checkpoint with
+        # the same guide conditioning.
         max_source_video_seconds=15,
         min_source_video_seconds=3,
         extend_max_duration_seconds=12,
@@ -463,9 +465,7 @@ def _pika() -> ModelSpec:
         extend_max_reference_images=9,
         # H3 ref2va hands the model numbered `ref_image_N` entries and the
         # tokenizer labels them `<Picture N>`, so the prompt names references by
-        # ordinal. Speech only exists inside `<d>` blocks. HD takes no
-        # references, but it is the same H3 stack and the dialect costs nothing
-        # to declare, so a variant that gains refs inherits the right one.
+        # ordinal. Speech only exists inside `<d>` blocks.
         reference_dialect="minimax-h3",
         dialogue_syntax="h3",
         # Qwen3-VL-32B (262k-token context) leaves the 3000 default far short.
