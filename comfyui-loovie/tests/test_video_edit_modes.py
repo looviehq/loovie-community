@@ -653,3 +653,19 @@ def test_snap_helpers_keep_ltx_frame_alignment() -> None:
     assert _snap_index(7) == 0
     assert _snap_index(8) == 8
     assert _snap_index(23) == 16
+
+
+# Graphs that sample a fresh (empty) latent need the full distilled schedule.
+# Starting at 0.85 leaves 15% of the zero latent in every new frame, so new
+# footage comes out washed-out grey and drops the guide's look. Only the
+# upscale graph refines an existing latent and keeps its short tail.
+LTX25_FULL_SCHEDULE = "1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875, 0.0"
+
+
+@pytest.mark.parametrize("name", [w for w in LTX25_WORKFLOWS if w != "ltx25-upscale-fast"])
+def test_ltx25_fresh_latent_graphs_start_from_full_noise(name: str) -> None:
+    workflow = json.loads((WORKFLOW_DIR / f"{name.replace('-', '_')}.json").read_text())
+    nodes = [n for n in workflow.values() if isinstance(n, dict)]
+    assert any(n.get("class_type") == "EmptyLTXVLatentVideo" for n in nodes)
+    sigmas = [n["inputs"]["sigmas"] for n in nodes if n.get("class_type") == "ManualSigmas"]
+    assert sigmas == [LTX25_FULL_SCHEDULE]
