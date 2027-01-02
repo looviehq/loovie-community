@@ -104,6 +104,7 @@ def _model_lines(models: Sequence[Any]) -> str:
             ("max_reference_images", "ref images"),
             ("max_reference_audios", "ref audios"),
             ("max_reference_videos", "ref videos"),
+            ("extend_max_reference_images", "extend ref images"),
         ):
             value = getattr(model, attr, 0)
             if value:
@@ -112,6 +113,8 @@ def _model_lines(models: Sequence[Any]) -> str:
             bits.append("resolutions " + ", ".join(model.resolution))
         if getattr(model, "durations", None):
             bits.append("durations " + ", ".join(str(d) for d in model.durations))
+        if getattr(model, "extend_max_duration_seconds", None):
+            bits.append(f"extend adds up to {model.extend_max_duration_seconds:g}s")
         if getattr(model, "camera_motions", None):
             bits.append("camera " + ", ".join(model.camera_motions))
         if getattr(model, "audio", "none") != "none":
@@ -370,7 +373,13 @@ class Toolset:
         variants = _union(v.id for m in models for v in m.variants)
         resolutions = _union(r for m in models for r in m.resolution)
         ratios = _union(r for m in models for r in m.aspect_ratios)
-        durations = _union(d for m in models for d in m.durations)
+        # Extend takes any whole second up to its own limit, which can be shorter
+        # than the shortest generation length.
+        extend_max = max(
+            (int(m.extend_max_duration_seconds or 0) for m in models if "extend" in m.capabilities),
+            default=0,
+        )
+        durations = sorted({d for m in models for d in m.durations} | {*range(1, extend_max + 1)})
         max_prompt = max((m.prompt_char_limit or 3000 for m in models), default=3000)
         max_ref_images = max(
             (max(m.max_reference_images, m.extend_max_reference_images) for m in models),
@@ -429,7 +438,8 @@ class Toolset:
                 "type": "integer",
                 "enum": durations,
                 "description": (
-                    "Clip duration in seconds; must be advertised by the selected model."
+                    "Clip duration in seconds; must be advertised by the selected model. "
+                    "For extend it is the length added, up to the model's extend limit."
                 ),
             }
         if has_start:

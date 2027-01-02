@@ -329,6 +329,29 @@ def _validate_video_mode_fields(
         )
 
 
+def _validate_video_duration(
+    request: VideoCreateRequest, model: VideoModel, mode: str | None
+) -> None:
+    if request.duration is None:
+        return
+    # On extend, `duration` is the length ADDED: it has its own limit and the
+    # model's generation lengths do not apply to it.
+    if mode == "extend" and model.extend_max_duration_seconds is not None:
+        if not 0 < request.duration <= model.extend_max_duration_seconds:
+            _fail(
+                "DURATION_UNSUPPORTED",
+                f"extend adds at most {model.extend_max_duration_seconds:g} seconds on this "
+                f"model; got {request.duration}.",
+            )
+        return
+    if model.durations and request.duration not in model.durations:
+        _fail(
+            "DURATION_UNSUPPORTED",
+            f"duration {request.duration} is not advertised. Supported: "
+            f"{', '.join(str(d) for d in model.durations)}.",
+        )
+
+
 def validate_video(request: VideoCreateRequest, caps: Capabilities) -> VideoModel:
     model = _resolve_model(caps.models.ss_videos, request.model, "video")
     mode = _resolve_mode(request.mode, model.capabilities)
@@ -340,12 +363,7 @@ def validate_video(request: VideoCreateRequest, caps: Capabilities) -> VideoMode
         "ASPECT_RATIO_UNSUPPORTED",
         "aspect_ratio",
     )
-    if request.duration is not None and model.durations and request.duration not in model.durations:
-        _fail(
-            "DURATION_UNSUPPORTED",
-            f"duration {request.duration} is not advertised. Supported: "
-            f"{', '.join(str(d) for d in model.durations)}.",
-        )
+    _validate_video_duration(request, model, mode)
     _check_prompt(request.prompt, model.prompt_char_limit, 3000)
     _validate_video_references(request, model, mode)
     _validate_video_mode_fields(request, model, mode)
