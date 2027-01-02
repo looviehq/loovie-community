@@ -13,6 +13,11 @@ from comfyui_loovie.helpers.h3_extend import (
 )
 
 
+def _near(actual: float, expected: float, *, within: float) -> bool:
+    # Not pytest.approx: it probes numpy, which conftest stubs in CI.
+    return abs(actual - expected) <= within + 1e-6
+
+
 def _plan(
     source_frames: int,
     source_fps: float,
@@ -56,16 +61,16 @@ def test_end_context_covers_real_time_and_ends_on_the_last_frame(fps: float) -> 
     assert indices[-1] == frames - 1
     assert indices == sorted(indices)
     # 55 ticks at 24 fps, measured on the source's own clock.
-    assert (indices[-1] - indices[0]) / fps == pytest.approx(55 / 24, abs=1 / fps + 1e-6)
+    assert _near((indices[-1] - indices[0]) / fps, 55 / 24, within=1 / fps)
     # Sound starts with the picture.
-    assert plan.audio_start_seconds == pytest.approx(indices[0] / fps, abs=1 / fps + 1 / 24)
+    assert _near(plan.audio_start_seconds, indices[0] / fps, within=1 / fps + 1 / 24)
 
 
 @pytest.mark.parametrize("fps", [24.0, 30.0, 60.0])
 def test_start_context_begins_on_the_first_frame(fps: float) -> None:
     plan = _plan(round(3 * fps), fps, side="start")
     assert plan.context_indices[0] == 0
-    assert plan.context_indices[-1] / fps == pytest.approx(55 / 24, abs=1 / fps)
+    assert _near(plan.context_indices[-1] / fps, 55 / 24, within=1 / fps)
     assert plan.audio_start_seconds == 0
 
 
@@ -76,7 +81,7 @@ def test_only_the_new_footage_is_kept(side: str, duration: int) -> None:
     context = len(plan.context_indices)
     assert plan.total_frames == context + plan.keep_frames
     assert plan.total_frames % 17 == 5
-    assert plan.keep_frames / 24 == pytest.approx(duration, abs=9 / 24)
+    assert _near(plan.keep_frames / 24, duration, within=9 / 24)
     if side == "end":
         assert (plan.guide_index, plan.keep_start) == (0, context)
     else:
